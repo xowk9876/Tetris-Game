@@ -7,6 +7,11 @@
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
+  background:
+    radial-gradient(ellipse at 15% 25%, rgba(0, 245, 255, 0.12) 0%, transparent 60%),
+    radial-gradient(ellipse at 85% 75%, rgba(255, 107, 157, 0.1) 0%, transparent 60%),
+    radial-gradient(ellipse at 50% 50%, rgba(255, 215, 0, 0.08) 0%, transparent 70%),
+    linear-gradient(135deg, #000011 0%, #0a0a1a 30%, #0f0f23 70%, #000011 100%);
   --grid-offset-x: 0px;
   --grid-offset-y: 0px;
 }
@@ -20,21 +25,6 @@
   height: 100%;
   z-index: 1;
   pointer-events: none;
-}
-
-/* 정적 베이스 배경 (애니메이션 제거) */
-.background-3d-base {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: 
-    radial-gradient(ellipse at 15% 25%, rgba(0, 245, 255, 0.12) 0%, transparent 60%),
-    radial-gradient(ellipse at 85% 75%, rgba(255, 107, 157, 0.1) 0%, transparent 60%),
-    radial-gradient(ellipse at 50% 50%, rgba(255, 215, 0, 0.08) 0%, transparent 70%),
-    linear-gradient(135deg, #000011 0%, #0a0a1a 30%, #0f0f23 70%, #000011 100%);
-  z-index: 0;
 }
 
 /* 간소화된 그리드 효과 */
@@ -60,11 +50,6 @@
   z-index: 2;
 }
 
-/* ::before 의사 요소 제거 (성능 향상) */
-.background-3d-base::before {
-  display: none;
-}
-
 /* 정적 그라디언트 오버레이 (애니메이션 제거) */
 .background-gradient-overlay {
   position: absolute;
@@ -72,7 +57,7 @@
   left: 0;
   width: 100%;
   height: 100%;
-  background: 
+  background:
     linear-gradient(180deg, rgba(0, 0, 17, 0.5) 0%, transparent 20%, transparent 80%, rgba(0, 0, 17, 0.5) 100%),
     radial-gradient(ellipse at center, transparent 0%, rgba(0, 0, 17, 0.3) 100%);
   pointer-events: none;

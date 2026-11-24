@@ -700,7 +700,8 @@ button:disabled { opacity: .45; cursor: default; transform: none; }
 }
 
 /* Short touch screens need the controls beside the board, not below it. */
-@media (max-height: 500px) and (max-width: 900px) and (orientation: landscape) {
+@media (max-height: 500px) and (orientation: landscape) and (any-pointer: coarse),
+       (max-height: 500px) and (orientation: landscape) and (max-width: 900px) {
   .tetris-game-wrapper { height: 100dvh; max-height: 100dvh; }
   .tetris-game-container {
     display: grid;

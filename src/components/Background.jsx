@@ -1,49 +1,27 @@
 import React, { useEffect, useRef } from 'react'
 import './Background.css'
 
-// 최적화된 우주 테마 테트리스 배경
 function Background() {
   const containerRef = useRef(null)
   const canvasRef = useRef(null)
-  const animationFrameRef = useRef(null)
+  const skyRef = useRef(null)
 
   useEffect(() => {
     const container = containerRef.current
     const canvas = canvasRef.current
-    if (!container || !canvas) return
+    const sky = skyRef.current
+    if (!container || !canvas || !sky) return
 
-    const ctx = canvas.getContext('2d', { alpha: false }) // 알파 비활성화로 성능 향상
-    if (!ctx) return
+    const ctx = canvas.getContext('2d')
+    const skyContext = sky.getContext('2d', { alpha: false })
+    if (!ctx || !skyContext) return
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     canvas.width = Math.max(1, window.innerWidth)
     canvas.height = Math.max(1, window.innerHeight)
-
-    // 프레임 스킵을 위한 변수
+    let animationFrame = 0
     let frameCount = 0
-    const SKIP_FRAMES = 2 // 매 3프레임마다 한번씩 업데이트
+    const SKIP_FRAMES = 2
 
-    // 별 클래스 (간소화)
-    class Star {
-      constructor() {
-        this.reset()
-      }
-
-      reset() {
-        this.x = Math.random() * canvas.width
-        this.y = Math.random() * canvas.height
-        this.size = Math.random() * 1.5 + 0.5
-        this.alpha = Math.random() * 0.3 + 0.5
-      }
-
-      draw() {
-        ctx.beginPath()
-        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2)
-        ctx.fillStyle = `rgba(255, 255, 255, ${this.alpha})`
-        ctx.fill()
-      }
-    }
-
-    // 유성 클래스 (간소화)
     class Meteor {
       constructor() {
         this.reset()
@@ -76,55 +54,25 @@ function Background() {
       draw() {
         ctx.save()
         ctx.globalAlpha = this.life
-        
+
         const gradient = ctx.createLinearGradient(
           this.x, this.y,
           this.x - this.speedX * this.length, this.y - this.speedY * this.length
         )
         gradient.addColorStop(0, `rgba(${this.color[0]}, ${this.color[1]}, ${this.color[2]}, 1)`)
         gradient.addColorStop(1, 'rgba(255, 255, 255, 0)')
-        
+
         ctx.strokeStyle = gradient
         ctx.lineWidth = 2
         ctx.beginPath()
         ctx.moveTo(this.x, this.y)
         ctx.lineTo(this.x - this.speedX * this.length, this.y - this.speedY * this.length)
         ctx.stroke()
-        
+
         ctx.restore()
       }
     }
 
-    // 성운 클래스 (간소화 - 정적 렌더링)
-    class Nebula {
-      constructor() {
-        this.x = Math.random() * canvas.width
-        this.y = Math.random() * canvas.height
-        this.radius = Math.random() * 200 + 100
-        this.color = [
-          [0, 245, 255],
-          [255, 107, 157],
-          [138, 43, 226]
-        ][Math.floor(Math.random() * 3)]
-        this.opacity = 0.15
-      }
-
-      draw() {
-        const gradient = ctx.createRadialGradient(
-          this.x, this.y, 0,
-          this.x, this.y, this.radius
-        )
-        gradient.addColorStop(0, `rgba(${this.color[0]}, ${this.color[1]}, ${this.color[2]}, ${this.opacity})`)
-        gradient.addColorStop(1, 'rgba(0, 0, 0, 0)')
-
-        ctx.fillStyle = gradient
-        ctx.beginPath()
-        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2)
-        ctx.fill()
-      }
-    }
-
-    // 테트리스 블록 파티클 (간소화)
     class BlockParticle {
       constructor() {
         this.reset()
@@ -164,34 +112,51 @@ function Background() {
 
         ctx.fillStyle = `rgba(${this.color[0]}, ${this.color[1]}, ${this.color[2]}, 0.8)`
         ctx.fillRect(-this.size/2, -this.size/2, this.size, this.size)
-        
+
         ctx.strokeStyle = `rgba(255, 255, 255, 0.5)`
         ctx.lineWidth = 1
         ctx.strokeRect(-this.size/2, -this.size/2, this.size, this.size)
-        
+
         ctx.restore()
       }
     }
 
-    // 객체 생성 (대폭 감소)
-    const stars = []
-    for (let i = 0; i < 150; i++) { // 500 -> 150
-      stars.push(new Star())
-    }
+    const stars = Array.from({ length: 150 }, () => ({
+      x: Math.random(), y: Math.random(), size: Math.random() * 1.5 + 0.5, alpha: Math.random() * 0.3 + 0.5,
+    }))
+    const nebulaColors = ['0, 245, 255', '255, 107, 157', '138, 43, 226']
+    const nebulae = Array.from({ length: 3 }, () => ({
+      x: Math.random(), y: Math.random(), radius: Math.random() * 200 + 100,
+      color: nebulaColors[Math.floor(Math.random() * nebulaColors.length)],
+    }))
+    const meteors = Array.from({ length: 3 }, () => new Meteor())
+    const blockParticles = Array.from({ length: 15 }, () => new BlockParticle())
 
-    const meteors = []
-    for (let i = 0; i < 3; i++) { // 8 -> 3
-      meteors.push(new Meteor())
-    }
+    function drawSky() {
+      sky.width = canvas.width
+      sky.height = canvas.height
+      const gradient = skyContext.createLinearGradient(0, 0, sky.width, sky.height)
+      gradient.addColorStop(0, '#000011')
+      gradient.addColorStop(0.5, '#0f0f23')
+      gradient.addColorStop(1, '#000011')
+      skyContext.fillStyle = gradient
+      skyContext.fillRect(0, 0, sky.width, sky.height)
 
-    const nebulae = []
-    for (let i = 0; i < 3; i++) { // 6 -> 3
-      nebulae.push(new Nebula())
-    }
-
-    const blockParticles = []
-    for (let i = 0; i < 15; i++) { // 40 -> 15
-      blockParticles.push(new BlockParticle())
+      for (const nebula of nebulae) {
+        const x = nebula.x * sky.width
+        const y = nebula.y * sky.height
+        const glow = skyContext.createRadialGradient(x, y, 0, x, y, nebula.radius)
+        glow.addColorStop(0, `rgba(${nebula.color}, 0.15)`)
+        glow.addColorStop(1, 'transparent')
+        skyContext.fillStyle = glow
+        skyContext.fillRect(x - nebula.radius, y - nebula.radius, 2 * nebula.radius, 2 * nebula.radius)
+      }
+      for (const star of stars) {
+        skyContext.beginPath()
+        skyContext.arc(star.x * sky.width, star.y * sky.height, star.size, 0, Math.PI * 2)
+        skyContext.fillStyle = `rgba(255, 255, 255, ${star.alpha})`
+        skyContext.fill()
+      }
     }
 
     let time = 0
@@ -199,28 +164,14 @@ function Background() {
     const animate = () => {
       if (document.hidden) return
       frameCount++
-      
+
       // 프레임 스킵: 매 3프레임마다 한 번씩만 업데이트
       const shouldUpdate = motion.matches || frameCount % (SKIP_FRAMES + 1) === 0
-      
+
       if (shouldUpdate) {
         time += 0.02
-        
-        // 배경 그라데이션
-        const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height)
-        gradient.addColorStop(0, '#000011')
-        gradient.addColorStop(0.5, '#0f0f23')
-        gradient.addColorStop(1, '#000011')
-        ctx.fillStyle = gradient
-        ctx.fillRect(0, 0, canvas.width, canvas.height)
 
-        // 성운 그리기 (정적)
-        nebulae.forEach(nebula => nebula.draw())
-
-        // 별 그리기 (정적)
-        stars.forEach(star => star.draw())
-
-        // 유성 그리기
+        ctx.clearRect(0, 0, canvas.width, canvas.height)
         meteors.forEach(meteor => {
           meteor.update()
           meteor.draw()
@@ -237,7 +188,7 @@ function Background() {
         container.style.setProperty('--grid-offset-y', `${Math.cos(time * 0.5) * 15}px`)
       }
 
-      if (!motion.matches) animationFrameRef.current = requestAnimationFrame(animate)
+      if (!motion.matches) animationFrame = requestAnimationFrame(animate)
     }
 
     const handleResize = () => {
@@ -245,20 +196,11 @@ function Background() {
       const newHeight = Math.max(1, window.innerHeight)
       const widthRatio = newWidth / canvas.width
       const heightRatio = newHeight / canvas.height
-      
+
       canvas.width = newWidth
       canvas.height = newHeight
-      
-      stars.forEach(star => {
-        star.x *= widthRatio
-        star.y *= heightRatio
-      })
-      
-      nebulae.forEach(nebula => {
-        nebula.x *= widthRatio
-        nebula.y *= heightRatio
-      })
-      
+
+      drawSky()
       blockParticles.forEach(block => {
         block.x *= widthRatio
         block.y *= heightRatio
@@ -266,7 +208,7 @@ function Background() {
     }
 
     const restart = () => {
-      cancelAnimationFrame(animationFrameRef.current)
+      cancelAnimationFrame(animationFrame)
       frameCount = SKIP_FRAMES
       animate()
     }
@@ -274,22 +216,21 @@ function Background() {
     window.addEventListener('resize', resize)
     document.addEventListener('visibilitychange', restart)
     motion.addEventListener('change', restart)
+    drawSky()
     restart()
 
     return () => {
       window.removeEventListener('resize', resize)
       document.removeEventListener('visibilitychange', restart)
       motion.removeEventListener('change', restart)
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current)
-      }
+      cancelAnimationFrame(animationFrame)
     }
   }, [])
 
   return (
     <div ref={containerRef} className="background-container" aria-hidden="true">
+      <canvas ref={skyRef} className="background-canvas" />
       <canvas ref={canvasRef} className="background-canvas" />
-      <div className="background-3d-base" />
       <div className="background-3d-grid" />
       <div className="background-gradient-overlay" />
     </div>

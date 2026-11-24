@@ -75,7 +75,7 @@ function TouchControls({ gameRef, containerRef, disabled }) {
       <div className="tc-pad">
 
         {/* ── 왼쪽: ◀ ▶ 큰 이동 버튼 ──────────────────────────── */}
-        <div className="tc-zone tc-left">
+        <div className="tc-zone">
           <button
             className="tc-btn tc-move"
             {...repeatProps('left')}
@@ -103,7 +103,7 @@ function TouchControls({ gameRef, containerRef, disabled }) {
         <div className="tc-divider" aria-hidden="true" />
 
         {/* ── 오른쪽: HOLD / ROTATE / HARD DROP ─────────────── */}
-        <div className="tc-zone tc-right">
+        <div className="tc-zone">
 
           {/* 위 행: HOLD + ROTATE */}
           <div className="tc-row">
@@ -136,7 +136,7 @@ function TouchControls({ gameRef, containerRef, disabled }) {
           <button
             className="tc-btn tc-hard tc-hard-wide"
             disabled={disabled}
-              onClick={() => act('hardDrop')}
+            onClick={() => act('hardDrop')}
             aria-label="하드 드롭 (즉시 낙하)"
           >
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

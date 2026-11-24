@@ -173,7 +173,7 @@ function TetrisGame() {
           <span role="status" aria-live="polite" data-nosnippet="">
             {bootError ? '게임을 불러오지 못했어요. 새로고침해 주세요.' : !status.ready ? '게임 불러오는 중…' : status.gameOver ? '게임 종료' : status.paused ? '일시정지' : '게임 진행 중'}
           </span>
-          <a href="/how-to-play.html" target="_blank" rel="noopener" aria-label="테트리스 조작법·점수표 (새 탭)">테트리스 조작법·점수표</a>
+          <a href="/how-to-play.html" target="_blank" rel="noopener" aria-label="테트리스 조작법·점수표 (새 탭)">조작법·점수표</a>
           <a href="/tetris-tips.html" target="_blank" rel="noopener" aria-label="테트리스 초보 공략 (새 탭)">초보 공략</a>
         </div>
         <div ref={containerRef} id="game-container" tabIndex={0} aria-label="테트리스 게임 조작 영역" />
@@ -207,8 +207,8 @@ function TetrisGame() {
             <p><strong>↓</strong> 빠르게 내리기 · <strong>Space</strong> 즉시 낙하</p>
             <p><strong>C</strong> 홀드(블록당 한 번) · <strong>P</strong> 일시정지 또는 계속하기</p>
             <h3>휴대폰·태블릿</h3>
-            <p>게임판을 탭하면 회전하고, 좌우로 밀면 이동해요. 위로 밀면 홀드, 아래로 빠르게 밀면 즉시 낙하예요.</p>
-            <p>한 칸만 옮기려면 이동 버튼을 한 번 누르세요. 길게 누르면 계속 움직여요. <a href="/how-to-play.html#mobile-controls" target="_blank" rel="noopener" aria-label="터치 버튼 그림 보기 (새 탭)">터치 버튼 그림 보기</a></p>
+            <p>게임판을 탭하면 회전하고, 좌우로 밀면 이동해요. 위로 밀면 블록을 홀드해요. 아래로 천천히 밀면 한 칸 내려가고, 빠르게 밀면 바로 착지해요.</p>
+            <p>이동 버튼은 한 번 누르면 한 칸, 길게 누르면 연속 이동해요. <a href="/how-to-play.html#mobile-controls" target="_blank" rel="noopener" aria-label="터치 버튼 그림 보기 (새 탭)">터치 버튼 그림 보기</a></p>
             {status.paused && <p>조작법을 닫고 ‘계속하기’를 누르면 게임이 이어져요.</p>}
           </div>
           <button id="close-help" className="close-help-btn" onClick={() => helpModalRef.current?.close()}>닫기</button>

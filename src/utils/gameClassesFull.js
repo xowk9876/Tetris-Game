@@ -12,16 +12,13 @@ export class TetrisRenderer {
         this.cellGraphics = [];
         this.ghostGraphics = null;
         this.currentBlockGraphics = null;
-        this.nextBlockGraphics = null;
-        this.holdBlockGraphics = null;
+        this.nextPreview = {};
+        this.holdPreview = {};
         this.clearingLines = [];
         
         // 최적화: 더티 플래그 패턴
         this.boardDirty = true;
-        this.lastBoardState = null;
         this.lastCurrentBlock = null;
-        this.lastNextBlock = null;
-        this.lastHoldBlock = null;
         
         // 정적 요소는 한 번만 그리기
         this.boardBackgroundDrawn = false;
@@ -254,176 +251,54 @@ export class TetrisRenderer {
         }
     }
     
-    drawNextBlock() {
-        // 변경 감지
-        const nextBlockType = this.gameState.nextBlock ? this.gameState.nextBlock.type : null;
-        if (this.lastNextBlock === nextBlockType && this.nextBlockGraphics && this.nextBlockGraphics.length > 0) {
+    drawPreview(panel, block, left, title) {
+        if (panel.type === block?.type) return;
+        panel.type = block?.type;
+        if (!block) {
+            panel.graphics?.destroy();
+            panel.label?.destroy();
+            panel.graphics = panel.label = null;
             return;
         }
-        this.lastNextBlock = nextBlockType;
-        
-        if (this.nextBlockGraphics) {
-            this.nextBlockGraphics.forEach(g => g.destroy());
-        }
-        this.nextBlockGraphics = [];
-        
-        if (!this.gameState.nextBlock) return;
-        
-        const block = this.gameState.nextBlock;
-        const shape = block.getShape();
-        const startX = CONFIG.BOARD_OFFSET_X + CONFIG.BOARD_WIDTH * CONFIG.CELL_SIZE + 50;
-        const startY = 150;
+
+        const top = 140;
+        const width = 100;
+        const centerX = left + width / 2;
         const cellSize = 22;
-        
-        const panelWidth = 100;
-        const panelHeight = 100;
-        const panelStartX = startX - 10;
-        const panelStartY = startY - 10;
-        const panelCenterX = panelStartX + panelWidth / 2;
-        
-        // 배경 (간소화)
-        const bg = this.scene.add.graphics();
-        bg.fillStyle(0x0f0f23, 0.9);
-        bg.fillRoundedRect(panelStartX, panelStartY, panelWidth, panelHeight, 8);
-        bg.lineStyle(1, 0x00f5ff, 0.5);
-        bg.strokeRoundedRect(panelStartX, panelStartY, panelWidth, panelHeight, 8);
-        this.nextBlockGraphics.push(bg);
-        
-        const text = this.scene.add.text(panelCenterX, panelStartY + 16, '다음', {
-            fontSize: '14px',
-            color: '#00f5ff',
-            fontFamily: 'Arial'
-        }).setOrigin(0.5);
-        this.nextBlockGraphics.push(text);
-        
-        // 블록 바운딩 박스 계산
-        let minCol = shape[0].length, maxCol = -1;
-        let minRow = shape.length, maxRow = -1;
-        
-        for (let row = 0; row < shape.length; row++) {
-            for (let col = 0; col < shape[row].length; col++) {
-                if (shape[row][col] === 1) {
-                    minCol = Math.min(minCol, col);
-                    maxCol = Math.max(maxCol, col);
-                    minRow = Math.min(minRow, row);
-                    maxRow = Math.max(maxRow, row);
-                }
+        if (!panel.graphics) {
+            panel.graphics = this.scene.add.graphics();
+            panel.label = this.scene.add.text(centerX, top + 16, title, {
+                fontSize: '14px', color: '#00f5ff', fontFamily: 'Arial'
+            }).setOrigin(0.5);
+        }
+
+        const graphics = panel.graphics;
+        graphics.clear();
+        graphics.fillStyle(0x0f0f23, 0.9);
+        graphics.fillRoundedRect(left, top, width, 100, 8);
+        graphics.lineStyle(1, 0x00f5ff, 0.5);
+        graphics.strokeRoundedRect(left, top, width, 100, 8);
+
+        const cells = [];
+        for (const [row, values] of block.getShape().entries()) {
+            for (const [col, filled] of values.entries()) {
+                if (filled) cells.push({ row, col });
             }
         }
-        
-        const actualBlockWidth = (maxCol - minCol + 1) * cellSize;
-        const actualBlockHeight = (maxRow - minRow + 1) * cellSize;
-        const blockAreaCenterY = panelStartY + 32 + (panelHeight - 40) / 2;
-        
-        const offsetX = panelCenterX - actualBlockWidth / 2 - minCol * cellSize;
-        const offsetY = blockAreaCenterY - actualBlockHeight / 2 - minRow * cellSize;
-        
-        const colorObj = block.colorObj || { light: block.color, base: block.color, dark: block.color };
-        
-        for (let row = 0; row < shape.length; row++) {
-            for (let col = 0; col < shape[row].length; col++) {
-                if (shape[row][col] === 1) {
-                    const cell = this.scene.add.graphics();
-                    const x = offsetX + col * cellSize;
-                    const y = offsetY + row * cellSize;
-                    const size = cellSize - 2;
-                    
-                    cell.fillStyle(colorObj.base, 1);
-                    cell.fillRoundedRect(x, y, size, size, 2);
-                    cell.lineStyle(1, 0xffffff, 0.5);
-                    cell.strokeRoundedRect(x, y, size, size, 2);
-                    
-                    this.nextBlockGraphics.push(cell);
-                }
-            }
+        const columns = cells.map(cell => cell.col);
+        const rows = cells.map(cell => cell.row);
+        const offsetX = centerX - (Math.min(...columns) + Math.max(...columns) + 1) * cellSize / 2;
+        const offsetY = top + 62 - (Math.min(...rows) + Math.max(...rows) + 1) * cellSize / 2;
+        graphics.fillStyle(block.color, 1);
+        graphics.lineStyle(1, 0xffffff, 0.5);
+        for (const { row, col } of cells) {
+            const x = offsetX + col * cellSize;
+            const y = offsetY + row * cellSize;
+            graphics.fillRoundedRect(x, y, cellSize - 2, cellSize - 2, 2);
+            graphics.strokeRoundedRect(x, y, cellSize - 2, cellSize - 2, 2);
         }
     }
-    
-    drawHoldBlock() {
-        // 변경 감지
-        const holdBlockType = this.gameState.holdBlock ? this.gameState.holdBlock.type : null;
-        if (this.lastHoldBlock === holdBlockType && this.holdBlockGraphics && this.holdBlockGraphics.length > 0) {
-            return;
-        }
-        this.lastHoldBlock = holdBlockType;
-        
-        if (this.holdBlockGraphics) {
-            this.holdBlockGraphics.forEach(g => g.destroy());
-        }
-        this.holdBlockGraphics = [];
-        
-        if (!this.gameState.holdBlock) return;
-        
-        const block = this.gameState.holdBlock;
-        const shape = block.getShape();
-        const startX = CONFIG.BOARD_OFFSET_X - 140;
-        const startY = 150;
-        const cellSize = 22;
-        
-        const panelWidth = 100;
-        const panelHeight = 100;
-        const panelStartX = startX - 10;
-        const panelStartY = startY - 10;
-        const panelCenterX = panelStartX + panelWidth / 2;
-        
-        // 배경 (간소화)
-        const bg = this.scene.add.graphics();
-        bg.fillStyle(0x0f0f23, 0.9);
-        bg.fillRoundedRect(panelStartX, panelStartY, panelWidth, panelHeight, 8);
-        bg.lineStyle(1, 0x00f5ff, 0.5);
-        bg.strokeRoundedRect(panelStartX, panelStartY, panelWidth, panelHeight, 8);
-        this.holdBlockGraphics.push(bg);
-        
-        const text = this.scene.add.text(panelCenterX, panelStartY + 16, '홀드', {
-            fontSize: '14px',
-            color: '#00f5ff',
-            fontFamily: 'Arial'
-        }).setOrigin(0.5);
-        this.holdBlockGraphics.push(text);
-        
-        // 블록 바운딩 박스 계산
-        let minCol = shape[0].length, maxCol = -1;
-        let minRow = shape.length, maxRow = -1;
-        
-        for (let row = 0; row < shape.length; row++) {
-            for (let col = 0; col < shape[row].length; col++) {
-                if (shape[row][col] === 1) {
-                    minCol = Math.min(minCol, col);
-                    maxCol = Math.max(maxCol, col);
-                    minRow = Math.min(minRow, row);
-                    maxRow = Math.max(maxRow, row);
-                }
-            }
-        }
-        
-        const actualBlockWidth = (maxCol - minCol + 1) * cellSize;
-        const actualBlockHeight = (maxRow - minRow + 1) * cellSize;
-        const blockAreaCenterY = panelStartY + 32 + (panelHeight - 40) / 2;
-        
-        const offsetX = panelCenterX - actualBlockWidth / 2 - minCol * cellSize;
-        const offsetY = blockAreaCenterY - actualBlockHeight / 2 - minRow * cellSize;
-        
-        const colorObj = block.colorObj || { light: block.color, base: block.color, dark: block.color };
-        
-        for (let row = 0; row < shape.length; row++) {
-            for (let col = 0; col < shape[row].length; col++) {
-                if (shape[row][col] === 1) {
-                    const cell = this.scene.add.graphics();
-                    const x = offsetX + col * cellSize;
-                    const y = offsetY + row * cellSize;
-                    const size = cellSize - 2;
-                    
-                    cell.fillStyle(colorObj.base, 1);
-                    cell.fillRoundedRect(x, y, size, size, 2);
-                    cell.lineStyle(1, 0xffffff, 0.5);
-                    cell.strokeRoundedRect(x, y, size, size, 2);
-                    
-                    this.holdBlockGraphics.push(cell);
-                }
-            }
-        }
-    }
-    
+
     showLineClearEffect(rows, count, combo = 0) {
         const startX = CONFIG.BOARD_OFFSET_X;
         const startY = CONFIG.BOARD_OFFSET_Y;
@@ -599,8 +474,9 @@ export class TetrisRenderer {
         this.drawBoard();
         this.drawGhostBlock();
         this.drawCurrentBlock();
-        this.drawNextBlock();
-        this.drawHoldBlock();
+        const boardRight = CONFIG.BOARD_OFFSET_X + CONFIG.BOARD_WIDTH * CONFIG.CELL_SIZE;
+        this.drawPreview(this.nextPreview, this.gameState.nextBlock, boardRight + 40, '다음');
+        this.drawPreview(this.holdPreview, this.gameState.holdBlock, CONFIG.BOARD_OFFSET_X - 150, '홀드');
     }
 }
 

@@ -127,3 +127,47 @@ test('autoplay denial can recover on the next gameplay input', async t => {
     key('keydown', 'ArrowRight');
     assert.equal(media[0].paused, false);
 });
+
+test('next and hold previews keep their own drawings and reuse them until the piece changes', () => {
+    const labels = [];
+    const displays = [];
+    const add = {
+        graphics() {
+            const graphics = {
+                cells: [], redraws: 0, destroyed: false,
+                clear() { this.cells = []; this.redraws++; },
+                fillStyle() {}, lineStyle() {}, strokeRoundedRect() {},
+                fillRoundedRect(x, y, w, h) { if (w === 20 && h === 20) this.cells.push([x, y]); },
+                destroy() { this.destroyed = true; },
+            };
+            displays.push(graphics);
+            return graphics;
+        },
+        text(x, y, text) {
+            const label = { x, y, text, setOrigin() { return this; }, destroy() { this.destroyed = true; } };
+            labels.push(label);
+            return label;
+        },
+    };
+    const renderer = new TetrisRenderer({ add }, {});
+    const { nextPreview, holdPreview } = renderer;
+    const bar = { type: 'I', color: 1, getShape: () => [[0,0,0,0], [1,1,1,1]] };
+    const square = { type: 'O', color: 2, getShape: () => [[1,1], [1,1]] };
+    renderer.drawPreview(holdPreview, null, 75, '홀드');
+    assert.equal(displays.length, 0);
+    renderer.drawPreview(nextPreview, bar, 615, '다음');
+    assert.deepEqual(displays[0].cells, [[621,191], [643,191], [665,191], [687,191]]);
+    renderer.drawPreview(nextPreview, bar, 615, '다음');
+    assert.equal(displays[0].redraws, 1);
+
+    renderer.drawPreview(holdPreview, bar, 75, '홀드');
+    renderer.drawPreview(nextPreview, square, 615, '다음');
+    assert.equal(displays.length, 2);
+    assert.deepEqual(labels.map(label => label.text), ['다음', '홀드']);
+    assert.deepEqual(displays[0].cells, [[643,180], [665,180], [643,202], [665,202]]);
+    assert.equal(displays[1].redraws, 1);
+
+    renderer.drawPreview(holdPreview, null, 75, '홀드');
+    assert.ok(displays[1].destroyed && labels[1].destroyed);
+    assert.equal(displays[0].destroyed, false);
+});

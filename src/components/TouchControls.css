@@ -49,16 +49,6 @@
   gap: 7px;
 }
 
-/* ── 좌 존: LEFT / RIGHT 세로 2버튼 ─────────────────────── */
-.tc-left {
-  /* flex-direction: column 이미 상속 */
-}
-
-/* ── 우 존: HOLD + ROTATE 위 행, HARD DROP 아래 ─────────── */
-.tc-right {
-  /* flex-direction: column 상속 */
-}
-
 /* ── 위 행 (2버튼 나란히) ────────────────────────────────── */
 .tc-row {
   display: flex;
@@ -248,5 +238,4 @@
 
 }
 
-.tc-btn { touch-action: none; }
 .tc-btn:disabled { opacity: .4; transform: none; }
