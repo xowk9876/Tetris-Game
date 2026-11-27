@@ -4,12 +4,25 @@ import { GameAudio } from './gameAudio.js';
 import { readBestScore, readAudioEnabled, savePreference } from './storage.js';
 import Phaser from 'phaser';
 
-// 렌더러 클래스 (최적화됨)
+const CELL_HIGHLIGHTS = new Map(Object.values(TETROMINO_COLORS).map(({ base, light }) => [base, light]));
+
+function drawCell(graphics, col, row, base, light, active) {
+    const x = CONFIG.BOARD_OFFSET_X + col * CONFIG.CELL_SIZE + 1;
+    const y = CONFIG.BOARD_OFFSET_Y + row * CONFIG.CELL_SIZE + 1;
+    const size = CONFIG.CELL_SIZE - 2;
+    graphics.fillStyle(base, 1);
+    graphics.fillRoundedRect(x, y, size, size, 3);
+    graphics.fillStyle(light, active ? 0.6 : 0.5);
+    graphics.fillRect(x, y, size, size / 3);
+    graphics.lineStyle(active ? 2 : 1, 0xffffff, active ? 0.6 : 0.4);
+    graphics.strokeRoundedRect(x, y, size, size, 3);
+}
+
 export class TetrisRenderer {
     constructor(scene, gameState) {
         this.scene = scene;
         this.gameState = gameState;
-        this.cellGraphics = [];
+        this.settledGraphics = null;
         this.ghostGraphics = null;
         this.currentBlockGraphics = null;
         this.nextPreview = {};
@@ -34,19 +47,6 @@ export class TetrisRenderer {
         const currentVersion = this.gameState.board.version;
         if (this.lastBoardVersion !== currentVersion) {
             this.lastBoardVersion = currentVersion;
-            return true;
-        }
-        return false;
-    }
-    
-    // 현재 블록 변경 감지
-    isCurrentBlockChanged() {
-        const block = this.gameState.currentBlock;
-        if (!block) return this.lastCurrentBlock !== null;
-        
-        const currentState = `${block.type}-${block.x}-${block.y}-${block.rotation}`;
-        if (this.lastCurrentBlock !== currentState) {
-            this.lastCurrentBlock = currentState;
             return true;
         }
         return false;
@@ -121,64 +121,30 @@ export class TetrisRenderer {
         }
         this.boardDirty = false;
         
-        // 기존 셀 그래픽 제거
-        this.cellGraphics.forEach(g => g.destroy());
-        this.cellGraphics = [];
-        
-        // 배치된 블록 그리기 (간소화된 스타일)
+        this.settledGraphics ??= this.scene.add.graphics();
+        this.settledGraphics.clear();
         for (let row = 0; row < board.height; row++) {
-            // clearingLines에 포함된 줄은 그리지 않음
             if (this.clearingLines.includes(row)) continue;
-            
             for (let col = 0; col < board.width; col++) {
-                if (board.grid[row][col] !== 0) {
-                    const cell = this.scene.add.graphics();
-                    const x = startX + col * CONFIG.CELL_SIZE;
-                    const y = startY + row * CONFIG.CELL_SIZE;
-                    const cellSize = CONFIG.CELL_SIZE - 2;
-                    
-                    const colorValue = board.grid[row][col];
-                    let colorObj = null;
-                    for (const [type, colors] of Object.entries(TETROMINO_COLORS)) {
-                        if (colors.base === colorValue) {
-                            colorObj = colors;
-                            break;
-                        }
-                    }
-                    if (!colorObj) colorObj = { light: colorValue, base: colorValue, dark: colorValue };
-                    
-                    // 간소화된 블록 스타일
-                    cell.fillStyle(colorObj.base, 1);
-                    cell.fillRoundedRect(x + 1, y + 1, cellSize, cellSize, 3);
-                    
-                    // 상단 하이라이트
-                    cell.fillStyle(colorObj.light, 0.5);
-                    cell.fillRect(x + 1, y + 1, cellSize, cellSize / 3);
-                    
-                    // 테두리
-                    cell.lineStyle(1, 0xffffff, 0.4);
-                    cell.strokeRoundedRect(x + 1, y + 1, cellSize, cellSize, 3);
-                    
-                    this.cellGraphics.push(cell);
-                }
+                const color = board.grid[row][col];
+                if (color) drawCell(this.settledGraphics, col, row, color, CELL_HIGHLIGHTS.get(color) ?? color, false);
             }
         }
     }
-    
+
     drawGhostBlock() {
         const block = this.gameState.currentBlock;
         const state = block ? `${block.type}-${block.x}-${block.y}-${block.rotation}-${this.gameState.board.version}` : null;
         if (this.lastGhostState === state) return;
         this.lastGhostState = state;
-        this.ghostGraphics?.destroy();
-        this.ghostGraphics = null;
+        this.ghostGraphics?.clear();
         if (!block) return;
 
         const ghostY = this.gameState.board.getGhostY(block, block.x, block.y);
         
         if (ghostY === block.y) return;
         
-        this.ghostGraphics = this.scene.add.graphics();
+        this.ghostGraphics ??= this.scene.add.graphics().setDepth(1);
         
         const shape = block.getShape();
         const startX = CONFIG.BOARD_OFFSET_X;
@@ -200,57 +166,26 @@ export class TetrisRenderer {
     }
     
     drawCurrentBlock() {
-        if (!this.gameState.currentBlock) {
-            this.currentBlockGraphics?.forEach(graphic => graphic.destroy());
-            this.currentBlockGraphics = null;
-            this.lastCurrentBlock = null;
-            return;
-        }
-        
-        // 변경되지 않았으면 스킵
-        if (!this.isCurrentBlockChanged() && this.currentBlockGraphics && this.currentBlockGraphics.length > 0) {
-            return;
-        }
-        
         const block = this.gameState.currentBlock;
+        const state = block ? `${block.type}-${block.x}-${block.y}-${block.rotation}` : null;
+        if (this.lastCurrentBlock === state) return;
+        this.lastCurrentBlock = state;
+        this.currentBlockGraphics?.clear();
+        if (!block) return;
+
+        this.currentBlockGraphics ??= this.scene.add.graphics().setDepth(2);
         const shape = block.getShape();
-        const startX = CONFIG.BOARD_OFFSET_X;
-        const startY = CONFIG.BOARD_OFFSET_Y;
-        
-        // 기존 블록 그래픽 제거
-        if (this.currentBlockGraphics) {
-            this.currentBlockGraphics.forEach(g => g.destroy());
-        }
-        this.currentBlockGraphics = [];
-        
-        const colorObj = block.colorObj || { light: block.color, base: block.color, dark: block.color };
-        
+        const base = block.colorObj?.base ?? block.color;
+        const light = block.colorObj?.light ?? block.color;
         for (let row = 0; row < shape.length; row++) {
             for (let col = 0; col < shape[row].length; col++) {
-                if (shape[row][col] === 1) {
-                    const cell = this.scene.add.graphics();
-                    const x = startX + (block.x + col) * CONFIG.CELL_SIZE;
-                    const y = startY + (block.y + row) * CONFIG.CELL_SIZE;
-                    const cellSize = CONFIG.CELL_SIZE - 2;
-                    
-                    // 간소화된 블록 스타일
-                    cell.fillStyle(colorObj.base, 1);
-                    cell.fillRoundedRect(x + 1, y + 1, cellSize, cellSize, 3);
-                    
-                    // 상단 하이라이트
-                    cell.fillStyle(colorObj.light, 0.6);
-                    cell.fillRect(x + 1, y + 1, cellSize, cellSize / 3);
-                    
-                    // 테두리
-                    cell.lineStyle(2, 0xffffff, 0.6);
-                    cell.strokeRoundedRect(x + 1, y + 1, cellSize, cellSize, 3);
-                    
-                    this.currentBlockGraphics.push(cell);
+                if (shape[row][col]) {
+                    drawCell(this.currentBlockGraphics, block.x + col, block.y + row, base, light, true);
                 }
             }
         }
     }
-    
+
     drawPreview(panel, block, left, title) {
         if (panel.type === block?.type) return;
         panel.type = block?.type;
@@ -300,6 +235,8 @@ export class TetrisRenderer {
     }
 
     showLineClearEffect(rows, count, combo = 0) {
+        // Keep completed rows visible until the engine removes them when motion is reduced.
+        if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
         const startX = CONFIG.BOARD_OFFSET_X;
         const startY = CONFIG.BOARD_OFFSET_Y;
         const boardWidth = CONFIG.BOARD_WIDTH * CONFIG.CELL_SIZE;

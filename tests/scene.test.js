@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getEventListeners } from 'node:events';
+import { Tetromino } from '../src/utils/gameEngine.js';
 import { registerHooks } from 'node:module';
 
 // Load the real Scene and lifecycle events without the DOM-dependent Phaser renderer.
@@ -170,4 +171,79 @@ test('next and hold previews keep their own drawings and reuse them until the pi
     renderer.drawPreview(holdPreview, null, 75, '홀드');
     assert.ok(displays[1].destroyed && labels[1].destroyed);
     assert.equal(displays[0].destroyed, false);
+});
+
+
+test('settled, moving and ghost cells reuse their own layers with no stale cells', () => {
+    const layers = [];
+    const add = { graphics() {
+        const layer = {
+            cells: [], outlines: [], clears: 0,
+            setDepth(depth) { this.depth = depth; return this; },
+            clear() { this.cells = []; this.outlines = []; this.clears++; },
+            fillStyle() {}, lineStyle() {}, fillRect() {},
+            fillRoundedRect(x, y) { this.cells.push([x, y]); },
+            strokeRoundedRect(x, y) { this.outlines.push([x, y]); },
+        };
+        layers.push(layer);
+        return layer;
+    } };
+    const board = { width: 2, height: 2, version: 0, grid: [[0, 42], [42, 42]], getGhostY: () => 7 };
+    const block = new Tetromino('O');
+    block.x = 0;
+    block.y = 1;
+    const state = { board, currentBlock: block };
+    const renderer = new TetrisRenderer({ add }, state);
+    renderer.boardBackgroundDrawn = true;
+    const draw = () => { renderer.drawBoard(); renderer.drawGhostBlock(); renderer.drawCurrentBlock(); };
+    draw();
+    const [settled, ghost, current] = layers;
+    assert.equal(layers.length, 3);
+    assert.ok(ghost.depth < current.depth);
+    assert.deepEqual(settled.cells, [[261, 121], [226, 156], [261, 156]]);
+    assert.deepEqual(current.cells, [[226, 156], [261, 156], [226, 191], [261, 191]]);
+    assert.equal(ghost.outlines.length, 4);
+    const initialClears = layers.map(layer => layer.clears);
+    draw();
+    assert.deepEqual(layers.map(layer => layer.clears), initialClears);
+
+    board.grid[1].fill(0);
+    board.version++;
+    block.x = 1;
+    block.y = 7;
+    draw();
+    assert.deepEqual(settled.cells, [[261, 121]]);
+    assert.deepEqual(ghost.outlines, []);
+    assert.equal(current.cells.length, 4);
+    assert.deepEqual(current.cells[0], [261, 366]);
+
+    state.currentBlock = null;
+    draw();
+    assert.deepEqual(current.cells, []);
+    state.currentBlock = block;
+    block.y = 0;
+    draw();
+    assert.equal(ghost.outlines.length, 4);
+    assert.equal(current.cells.length, 4);
+    assert.equal(layers.length, 3);
+});
+
+test('reduced motion clears completed rows and awards points without creating animated effects', t => {
+    const { scene } = setup(t);
+    window.matchMedia = query => ({ matches: query === '(prefers-reduced-motion: reduce)' });
+    const state = scene.gameState;
+    state.currentBlock = new Tetromino('I');
+    Object.assign(state.currentBlock, { rotation: 1, x: 2, y: 16 });
+    state.board.grid[19].fill(1);
+    state.board.grid[19][4] = 0;
+
+    scene.executeAction('hardDrop');
+    assert.ok(state.isLocking);
+    assert.deepEqual(scene.renderer.clearingLines, []);
+    scene.update(0, 299);
+    assert.equal(state.lines, 0);
+    scene.update(0, 1);
+    assert.equal(state.lines, 1);
+    assert.equal(state.score, 40);
+    assert.ok(state.canAct());
 });
