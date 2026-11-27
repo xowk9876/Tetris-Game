@@ -70,8 +70,6 @@ function TouchControls({ gameRef, containerRef, disabled }) {
   return (
     <div className="tc-wrap" aria-label="터치 컨트롤" role="group">
 
-      <p className="tc-hint">게임판을 탭하면 회전하고, 좌우로 밀면 이동해요.</p>
-
       <div className="tc-pad">
 
         {/* ── 왼쪽: ◀ ▶ 큰 이동 버튼 ──────────────────────────── */}

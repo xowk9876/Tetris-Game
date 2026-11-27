@@ -2,26 +2,18 @@ import React, { useEffect, useRef, useState } from 'react'
 import TouchControls from './TouchControls'
 import './TetrisGame.css'
 
-function TetrisGame() {
+function TetrisGame({ hasTouch }) {
   const gameRef = useRef(null)
   const containerRef = useRef(null)
   const helpModalRef = useRef(null)
   const [status, setStatus] = useState({ ready: false, score: 0, lines: 0, combo: 0,
     best: 0, paused: false, gameOver: false, locking: false, audioEnabled: true })
-  const [isTouchDevice, setIsTouchDevice] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
+  const [helpMode, setHelpMode] = useState('keyboard')
   const [bootError, setBootError] = useState(false)
   const { audioEnabled } = status
   const scene = () => gameRef.current?.scene?.getScene('TetrisScene')
   const focusBoard = () => containerRef.current?.focus({ preventScroll: true })
-
-  useEffect(() => {
-    const mq = window.matchMedia('(any-pointer: coarse), (max-width: 768px), (max-width: 900px) and (max-height: 500px)')
-    const update = () => setIsTouchDevice(mq.matches)
-    update()
-    mq.addEventListener('change', update)
-    return () => mq.removeEventListener('change', update)
-  }, [])
 
   useEffect(() => {
     let game
@@ -39,7 +31,7 @@ function TetrisGame() {
         callbacks: {
           preBoot: instance => instance.events.on('tetris-state', receiveState),
           postBoot: instance => {
-            instance.canvas.setAttribute('aria-label', '테트리스 게임판. 터치와 키보드 사용법은 조작법 버튼에서 확인하세요.')
+            instance.canvas.setAttribute('aria-label', '테트리스 게임판')
             instance.canvas.setAttribute('role', 'img')
           }
         }
@@ -63,6 +55,7 @@ function TetrisGame() {
     const current = scene()
     current?.setPaused(true)
     if (current) current.helpOpen = true
+    setHelpMode(window.matchMedia('(pointer: coarse)').matches ? 'touch' : 'keyboard')
     setHelpOpen(true)
     helpModalRef.current?.showModal()
   }
@@ -98,10 +91,12 @@ function TetrisGame() {
               <rect x="18" y="17" width="15" height="5"  rx="3" fill="white" opacity="0.3"/>
             </svg>
           </div>
-          <h1 className="game-logo-title">
-            <span className="logo-text-main">TETRIS</span>{' '}
-            <span className="logo-text-sub">PC·모바일 테트리스 게임</span>
-          </h1>
+          <div className="game-logo-title">
+            <h1 className="logo-text-main" aria-label="테트리스 게임">TETRIS<span className="visually-hidden"> 테트리스</span></h1>
+            <span className="game-status" role="status" data-nosnippet="">
+              {bootError ? '불러오기 실패 · 새로고침해 주세요' : !status.ready ? '불러오는 중…' : status.gameOver ? '게임 종료' : status.paused ? '일시정지' : '플레이 중'}
+            </span>
+          </div>
           <div className="game-logo-icon logo-icon-right" aria-hidden="true">
             <svg viewBox="0 0 34 52" fill="none" xmlns="http://www.w3.org/2000/svg">
               <rect x="0"  y="0"  width="15" height="15" rx="3" fill="#ff6b9d"/>
@@ -166,50 +161,51 @@ function TetrisGame() {
               <div className="hud-value hud-value-best" id="best-score">{status.best.toLocaleString()}</div>
             </div>
           </div>
-
         </div>
 
-        <div className="game-status">
-          <span role="status" aria-live="polite" data-nosnippet="">
-            {bootError ? '게임을 불러오지 못했어요. 새로고침해 주세요.' : !status.ready ? '게임 불러오는 중…' : status.gameOver ? '게임 종료' : status.paused ? '일시정지' : '게임 진행 중'}
-          </span>
-          <a href="/how-to-play.html" target="_blank" rel="noopener" aria-label="테트리스 조작법·점수표 (새 탭)">조작법·점수표</a>
-          <a href="/tetris-tips.html" target="_blank" rel="noopener" aria-label="테트리스 초보 공략 (새 탭)">초보 공략</a>
-        </div>
         <div ref={containerRef} id="game-container" tabIndex={0} aria-label="테트리스 게임 조작 영역" />
 
-        {/* 터치 기기와 작은 화면의 컨트롤 */}
-        {isTouchDevice && <TouchControls gameRef={gameRef} containerRef={containerRef} disabled={!status.ready || status.paused || status.gameOver || status.locking || helpOpen} />}
+        {hasTouch && <TouchControls gameRef={gameRef} containerRef={containerRef} disabled={!status.ready || status.paused || status.gameOver || status.locking || helpOpen} />}
 
         <div className="game-controls">
           <button className="control-btn primary-btn" id="new-game-btn" disabled={!status.ready} onClick={() => runControl('new')}>
-            🎮 새 게임
+            새 게임
           </button>
           <button className="control-btn secondary-btn" id="pause-btn" disabled={!status.ready || status.gameOver} onClick={() => runControl('pause')}>
-            {status.paused ? '▶ 계속하기' : 'Ⅱ 일시정지'}
+            {status.paused ? '계속하기' : '일시정지'}
           </button>
-          <button className="control-btn secondary-btn" id="help-btn" disabled={!status.ready} onClick={openHelp}>
-            ❓ 조작법
+          <button className="control-btn secondary-btn" id="help-btn" disabled={!status.ready && !bootError} onClick={openHelp}>
+            조작법
           </button>
           <button className="control-btn danger-btn" id="give-up-btn" disabled={!status.ready || status.gameOver} onClick={() => runControl('quit')}>
-            🚫 게임 포기
+            게임 포기
           </button>
         </div>
       </div>
 
       <dialog ref={helpModalRef} id="help-modal" className="help-modal" aria-labelledby="help-title" onClose={closeHelp}>
         <div className="help-modal-content">
-          <h2 id="help-title">🎮 조작법</h2>
+          <h2 id="help-title">조작법</h2>
           <div className="help-content">
-            <p>가로 10칸을 채우면 줄이 사라져요. 옅은 윤곽선은 블록이 떨어질 자리예요.</p>
-            <h3>키보드</h3>
-            <p><strong>← →</strong> 좌우 이동 · <strong>↑</strong> 회전</p>
-            <p><strong>↓</strong> 빠르게 내리기 · <strong>Space</strong> 즉시 낙하</p>
-            <p><strong>C</strong> 홀드(블록당 한 번) · <strong>P</strong> 일시정지 또는 계속하기</p>
-            <h3>휴대폰·태블릿</h3>
-            <p>게임판을 탭하면 회전하고, 좌우로 밀면 이동해요. 위로 밀면 블록을 홀드해요. 아래로 천천히 밀면 한 칸 내려가고, 빠르게 밀면 바로 착지해요.</p>
-            <p>이동 버튼은 한 번 누르면 한 칸, 길게 누르면 연속 이동해요. <a href="/how-to-play.html#mobile-controls" target="_blank" rel="noopener" aria-label="터치 버튼 그림 보기 (새 탭)">터치 버튼 그림 보기</a></p>
-            {status.paused && <p>조작법을 닫고 ‘계속하기’를 누르면 게임이 이어져요.</p>}
+            <fieldset className="help-inputs">
+              <legend className="visually-hidden">입력 방식</legend>
+              <label><input type="radio" name="help-mode" checked={helpMode === 'keyboard'} onChange={() => setHelpMode('keyboard')} /> 키보드</label>
+              <label><input type="radio" name="help-mode" checked={helpMode === 'touch'} onChange={() => setHelpMode('touch')} /> 터치</label>
+            </fieldset>
+            <div hidden={helpMode !== 'keyboard'}>
+              <p><strong>← →</strong> 이동 · <strong>↑</strong> 회전</p>
+              <p><strong>↓</strong> 빠르게 내리기 · <strong>Space</strong> 즉시 낙하</p>
+              <p><strong>C</strong> 홀드 · <strong>P</strong> 일시정지·계속</p>
+            </div>
+            <div hidden={helpMode !== 'touch'}>
+              <p>탭하면 회전하고, 좌우로 밀면 이동해요.</p>
+              <p>위로 밀면 홀드, 아래로 천천히 밀면 한 칸, 빠르게 밀면 즉시 낙하해요.</p>
+              <a href="/how-to-play.html#mobile-controls" target="_blank" rel="noopener" aria-label="터치 버튼 그림 (새 탭)">터치 버튼 그림</a>
+            </div>
+            <nav className="help-links" aria-label="게임 가이드">
+              <a href="/how-to-play.html" target="_blank" rel="noopener" aria-label="게임 규칙과 점수표 (새 탭)">게임 규칙·점수표</a>
+              <a href="/tetris-tips.html" target="_blank" rel="noopener" aria-label="초보 공략 (새 탭)">초보 공략</a>
+            </nav>
           </div>
           <button id="close-help" className="close-help-btn" onClick={() => helpModalRef.current?.close()}>닫기</button>
         </div>

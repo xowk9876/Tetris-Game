@@ -23,22 +23,13 @@
   flex-shrink: 0;
 }
 
-/* ── 힌트 바 ─────────────────────────────────────────────── */
-.tc-hint {
-  margin: 0;
-  padding-bottom: 2px;
-  font-size: 11px;
-  color: #b9c8df;
-  text-align: center;
-}
-
 /* ── 패드 레이아웃: 좌(LEFT+RIGHT) | 구분선 | 우(HOLD+ROTATE+HARD) ── */
 .tc-pad {
   display: flex;
   align-items: stretch;
   gap: 10px;
   /* 전체 패드 높이 */
-  height: 148px;
+  height: clamp(100px, 17dvh, 132px);
 }
 
 /* ── 좌/우 존 ───────────────────────────────────────────── */
@@ -107,9 +98,9 @@
 }
 
 .tc-btn span {
-  font-size: 7.5px;
+  font-size: 10px;
   letter-spacing: 0.3px;
-  opacity: 0.72;
+  opacity: .9;
   line-height: 1;
   pointer-events: none;
 }
@@ -205,14 +196,13 @@
     gap: 5px;
   }
 
-  .tc-hint { display: none; }
 
   .tc-pad {
     height: 100px;
     gap: 12px;
   }
 
-  .tc-hard-wide { height: 38px; }
+  .tc-hard-wide { height: 44px; }
 
   .tc-btn svg {
     width: 20px;
@@ -226,7 +216,6 @@
 @media (max-width: 360px) {
   .tc-pad {
     gap: 6px;
-    height: 132px;
   }
 
   .tc-btn { border-radius: 14px; }
