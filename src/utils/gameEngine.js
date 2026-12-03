@@ -326,9 +326,10 @@ export class GameState {
         }
         if (!this.currentBlock || isSoftDropping) return;
         this.fallTimer += delta;
-        if (this.fallTimer >= this.fallSpeed) {
-            this.fallTimer = 0;
-            this.softDrop();
+        while (this.fallTimer >= this.fallSpeed) {
+            this.fallTimer -= this.fallSpeed;
+            // 충돌하면 현재 블록의 중력 처리를 마치고 다음 블록은 새 타이머로 시작한다.
+            if (!this.softDrop()) break;
         }
     }
 }

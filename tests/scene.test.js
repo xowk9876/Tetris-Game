@@ -95,6 +95,17 @@ test('restart and final destruction release native handlers and pending media', 
     }
 });
 
+test('holding Down preserves the repeat cadence across uneven frames and stops on release', t => {
+    const { scene } = setup(t);
+    const piece = scene.gameState.currentBlock;
+    key('keydown', 'ArrowDown');
+    for (const delta of [25, 25, 40]) scene.update(0, delta);
+    assert.equal(piece.y, 4);
+    key('keyup', 'ArrowDown');
+    scene.update(0, 90);
+    assert.equal(piece.y, 4);
+});
+
 test('a muted start, pause, and game over never start background sound', t => {
     const { scene, media } = setup(t);
     assert.ok(scene.gameState.canAct());
