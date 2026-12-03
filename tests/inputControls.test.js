@@ -5,6 +5,20 @@ for (const [label,x,y,time,expected] of [['tap',2,3,80,'rotate'],['up',0,-80,200
  test(label,()=>{const out=[],g=createGesture(a=>out.push(a));g.start(1,0,0,0);g.end(1,x,y,time);assert.deepEqual(out,[expected]);});
 }
 test('cancelled gesture never drops or rotates',()=>{const out=[],g=createGesture(a=>out.push(a));g.start(1,0,0,0);g.cancel();g.end(1,0,100,50);assert.deepEqual(out,[]);});
+test('a drag that returns to its start is not a tap; the next small tap still rotates', () => {
+  const actions = [];
+  const gesture = createGesture(action => actions.push(action));
+  for (const [x, y] of [[0, 70], [0, -70], [20, 0]]) {
+    gesture.start(1, 0, 0, 0);
+    gesture.move(1, x, y);
+    gesture.end(1, 0, 1, 180);
+  }
+  assert.deepEqual(actions, []);
+  gesture.start(2, 0, 0, 200);
+  gesture.move(2, 3, 4);
+  gesture.end(2, 1, 0, 240);
+  assert.deepEqual(actions, ['rotate']);
+});
 test('second pointer cannot steal or finish a gesture',()=>{const out=[],g=createGesture(a=>out.push(a));g.start(1,0,0,0);g.start(2,0,0,0);g.end(2,0,100,50);assert.deepEqual(out,[]);g.end(1,0,0,100);assert.deepEqual(out,['rotate']);});
 test('releasing another pointer capture does not cancel an active swipe', () => {
   const actions = [];

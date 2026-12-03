@@ -538,9 +538,12 @@ export default class TetrisScene extends Phaser.Scene {
         if (!this.isRunning || this.gameState.isPaused) return;
         if (this.softDropping && this.gameState.canAct()) {
             this.softDropTimer -= delta;
-            if (this.softDropTimer <= 0) {
-                this.gameState.softDrop();
-                this.softDropTimer = 30;
+            while (this.softDropTimer <= 0) {
+                this.softDropTimer += 30;
+                if (!this.gameState.softDrop()) {
+                    this.softDropTimer = 30;
+                    break;
+                }
             }
         }
         this.gameState.update(delta, this.softDropping);

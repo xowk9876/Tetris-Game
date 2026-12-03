@@ -79,6 +79,21 @@ test('hard drop agrees with ghost landing and starts a fresh fall timer',()=>{
   assert.equal(g.hardDrop(),y);assert.equal(g.board.grid.flat().filter(Boolean).length,4);const next=g.currentBlock;g.update(1);assert.equal(next.y,0);
 });
 test('invalid deltas do not poison gravity',()=>{const g=game();for(const d of [NaN,Infinity,-1])g.update(d);assert.equal(g.fallTimer,0);g.update(800);assert.equal(g.currentBlock.y,1);});
+test('gravity uses elapsed time and stops at the current piece when a frame is delayed', () => {
+  for (const frames of [[800, 800], [450, 450, 700], [1600]]) {
+    const state = game();
+    for (const delta of frames) state.update(delta);
+    assert.equal(state.currentBlock.y, 2);
+    assert.equal(state.fallTimer, 0);
+  }
+  const state = game();
+  const piece = state.currentBlock;
+  state.update(60_000);
+  assert.notEqual(state.currentBlock, piece);
+  assert.equal(state.currentBlock.y, 0);
+  assert.equal(state.fallTimer, 0);
+  assert.equal(state.board.grid.flat().filter(Boolean).length, 4);
+});
 test('combo and back-to-back scores preserve existing rules',()=>{
   const g=game();g.handleLineClear(4);g.handleLineClear(4);assert.equal(g.score,1200+1875);assert.equal(g.combo,2);
   g.handleLineClear(1);assert.equal(g.backToBack,false);assert.equal(g.score,3215);assert.equal(g.maxCombo,3);
