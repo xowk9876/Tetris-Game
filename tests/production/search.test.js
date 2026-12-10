@@ -71,7 +71,11 @@ test('the production homepage serves its game title and guide link before JavaSc
   const main = home.match(/<main id="root">([\s\S]*?)<\/main>/)?.[1]
   assert.ok(main, 'missing pre-rendered game')
   assert.match(main, /<h1[^>]*>[\s\S]*?테트리스[\s\S]*?<\/h1>/)
-  assert.match(main, /<a href="\/how-to-play\.html"/)
+  // The dialog is closed on first load. Both guides must also be reachable outside it.
+  const visible = main.replace(/<dialog\b[\s\S]*?<\/dialog>/g, '')
+  for (const href of ['/how-to-play.html', '/tetris-tips.html', '#play-guide']) {
+    assert.ok(visible.includes('href="' + href + '"'), href)
+  }
   assert.ok(!home.includes('<!--app-html-->'))
 })
 

@@ -1,5 +1,5 @@
 .app {
-  width: 100vw;
+  width: 100%;
   height: 100vh;
   position: relative;
   display: flex;
@@ -8,6 +8,26 @@
   overflow: hidden;
   padding: 20px;
   box-sizing: border-box;
+}
+
+.play-guide {
+  position: relative;
+  max-width: 50rem;
+  margin: 0 auto;
+  padding: 2rem clamp(1rem, 4vw, 2rem) 3rem;
+  color: #e1ecf5;
+  background: #091222;
+  line-height: 1.7;
+  word-break: keep-all;
+}
+.play-guide h2 { font-size: 1.25rem; }
+.play-guide p { margin: .75rem 0; }
+.play-guide nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+.play-guide a, .play-guide-jump { color: #9bedff; text-underline-offset: .2em; }
+.play-guide a { display: inline-flex; align-items: center; min-height: 44px; }
+.play-guide-jump {
+  position: absolute; z-index: 1; left: max(6px, env(safe-area-inset-left));
+  display: grid; place-items: center; min-width: 44px; min-height: 44px; font-size: 12px;
 }
 
 

@@ -79,6 +79,7 @@ function TetrisGame({ hasTouch }) {
 
         {/* 게임 로고 배너 */}
         <div className="game-logo-bar">
+          <a className="play-guide-jump" href="#play-guide" onClick={() => scene()?.setPaused(true)}>게임 안내</a>
           <div className="game-logo-icon" aria-hidden="true">
             <svg viewBox="0 0 52 32" fill="none" xmlns="http://www.w3.org/2000/svg">
               <rect x="0"  y="0" width="15" height="15" rx="3" fill="#00f5ff"/>
