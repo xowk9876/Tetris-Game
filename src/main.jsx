@@ -12,3 +12,6 @@ const app = (
 if (root.firstElementChild) hydrateRoot(root, app)
 else createRoot(root).render(app)
 
+// 외부 글꼴 응답을 기다리지 않고 서버에서 만든 게임 안내와 화면을 먼저 표시한다.
+const fonts = document.getElementById('game-fonts')
+if (fonts) fonts.media = 'all'

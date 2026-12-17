@@ -5,6 +5,7 @@ import { readBestScore, readAudioEnabled, savePreference } from './storage.js';
 import Phaser from 'phaser';
 
 const CELL_HIGHLIGHTS = new Map(Object.values(TETROMINO_COLORS).map(({ base, light }) => [base, light]));
+const SOFT_DROP_MS = 30;
 
 function drawCell(graphics, col, row, base, light, active) {
     const x = CONFIG.BOARD_OFFSET_X + col * CONFIG.CELL_SIZE + 1;
@@ -439,6 +440,7 @@ export default class TetrisScene extends Phaser.Scene {
         this.setupControls();
         this.onBlur = () => this.setPaused(true);
         this.onVisibility = () => { if (document.hidden) this.setPaused(true); };
+        this.onHashChange = () => { if (window.location.hash === '#play-guide') this.setPaused(true); };
         this.onStorage = event => {
             if (event.key === 'tetrisBestScore') {
                 this.bestScore = Math.max(this.bestScore, readBestScore());
@@ -446,13 +448,16 @@ export default class TetrisScene extends Phaser.Scene {
             }
         };
         window.addEventListener('blur', this.onBlur);
+        window.addEventListener('hashchange', this.onHashChange);
         window.addEventListener('storage', this.onStorage);
         document.addEventListener('visibilitychange', this.onVisibility);
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.shutdown, this);
         this.events.once(Phaser.Scenes.Events.DESTROY, this.shutdown, this);
         this.renderer.update();
         this.updateHUD();
-        if (document.hidden) this.setPaused(true);
+        // 안내 링크를 게임 로딩 중에 열어도 플레이가 먼저 시작되지 않게 한다.
+        if (document.hidden || (!this.hasStarted && window.location.hash === '#play-guide')) this.setPaused(true);
+        this.hasStarted = true;
         this.syncAudio();
     }
 
@@ -463,6 +468,7 @@ export default class TetrisScene extends Phaser.Scene {
         window.removeEventListener('keydown', this.onKeyDown);
         window.removeEventListener('keyup', this.onKeyUp);
         window.removeEventListener('blur', this.onBlur);
+        window.removeEventListener('hashchange', this.onHashChange);
         window.removeEventListener('storage', this.onStorage);
         document.removeEventListener('visibilitychange', this.onVisibility);
         this.audio.destroy();
@@ -506,7 +512,7 @@ export default class TetrisScene extends Phaser.Scene {
             if (action === 'softDrop') {
                 if (!this.gameState.canAct()) return;
                 this.softDropping = true;
-                this.softDropTimer = 30;
+                this.softDropTimer = SOFT_DROP_MS;
                 this.executeAction('softDrop');
             } else this.executeAction(action);
         };
@@ -535,18 +541,22 @@ export default class TetrisScene extends Phaser.Scene {
     }
 
     update(time, delta) {
-        if (!this.isRunning || this.gameState.isPaused) return;
+        if (!this.isRunning || this.gameState.isPaused || !Number.isFinite(delta) || delta < 0) return;
         if (this.softDropping && this.gameState.canAct()) {
             this.softDropTimer -= delta;
+            if (this.softDropTimer > 0) return;
             while (this.softDropTimer <= 0) {
-                this.softDropTimer += 30;
                 if (!this.gameState.softDrop()) {
-                    this.softDropTimer = 30;
+                    // 한 프레임에서 낙하에 사용한 시간을 줄 제거 대기에서 다시 빼지 않는다.
+                    if (this.gameState.isLocking) this.gameState.update(-this.softDropTimer);
+                    this.softDropTimer = SOFT_DROP_MS;
                     break;
                 }
+                this.softDropTimer += SOFT_DROP_MS;
             }
+        } else if (!this.gameState.update(delta, this.softDropping)) {
+            return;
         }
-        this.gameState.update(delta, this.softDropping);
         this.renderer.update();
         if (this.gameState.isGameOver) this.gameOver();
         this.updateHUD();

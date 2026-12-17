@@ -310,8 +310,9 @@ export class GameState {
         return false;
     }
 
+    // 타이머만 진행된 프레임은 렌더러와 점수판을 갱신할 필요가 없다.
     update(delta, isSoftDropping = false) {
-        if (this.isGameOver || this.isPaused || !Number.isFinite(delta) || delta < 0) return;
+        if (this.isGameOver || this.isPaused || !Number.isFinite(delta) || delta < 0) return false;
         if (this.isLocking) {
             this.clearTimer -= delta;
             if (this.clearTimer <= 0) {
@@ -321,15 +322,18 @@ export class GameState {
                 this.clearTimer = 0;
                 this.onEvent({ type: 'clearEnd', count });
                 this.spawnNextBlock();
+                return true;
             }
-            return;
+            return false;
         }
-        if (!this.currentBlock || isSoftDropping) return;
+        if (!this.currentBlock || isSoftDropping) return false;
         this.fallTimer += delta;
+        if (this.fallTimer < this.fallSpeed) return false;
         while (this.fallTimer >= this.fallSpeed) {
             this.fallTimer -= this.fallSpeed;
             // 충돌하면 현재 블록의 중력 처리를 마치고 다음 블록은 새 타이머로 시작한다.
             if (!this.softDrop()) break;
         }
+        return true;
     }
 }

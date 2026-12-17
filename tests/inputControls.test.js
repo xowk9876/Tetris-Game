@@ -33,6 +33,25 @@ test('releasing another pointer capture does not cancel an active swipe', () => 
   assert.deepEqual(actions, ['right', 'right']);
 });
 test('horizontal swipe accumulates cells and never becomes a drop',()=>{const out=[],g=createGesture(a=>out.push(a));g.start(1,0,0,0);g.move(1,55,0);g.end(1,55,150,100);assert.deepEqual(out,['right','right']);});
+test('a horizontal swipe back to the starting point undoes each step without rotating', () => {
+  for (const direction of [-1, 1]) {
+    const actions = [];
+    const gesture = createGesture(action => actions.push(action));
+    gesture.start(1, 100, 100, 0);
+    gesture.move(1, 100 + direction * 55, 100);
+    gesture.end(1, 100, 103, 125);
+    const [out, back] = direction === 1 ? ['right', 'left'] : ['left', 'right'];
+    assert.deepEqual(actions, [out, out, back, back]);
+  }
+});
+test('the first horizontal move uses the original touch position after diagonal movement', () => {
+  const actions = [];
+  const gesture = createGesture(action => actions.push(action));
+  gesture.start(1, 0, 0, 0);
+  gesture.move(1, 20, 30);
+  gesture.end(1, 55, 30, 150);
+  assert.deepEqual(actions, ['right', 'right']);
+});
 test('a horizontal swipe consumes the release position exactly once on either side', () => {
   for (const direction of [-1, 1]) {
     const expected = Array(2).fill(direction === 1 ? 'right' : 'left');

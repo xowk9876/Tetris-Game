@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { readFile, readdir } from 'node:fs/promises'
 import { CONFIG } from '../../src/utils/gameConfig.js'
 import { GameState } from '../../src/utils/gameEngine.js'
 
@@ -8,6 +8,34 @@ const site = 'https://tetrisgame-fawn.vercel.app'
 const dist = new URL('../../dist/', import.meta.url)
 const read = path => readFile(new URL(path, dist), 'utf8')
 const publicPages = ['index.html', 'how-to-play.html', 'tetris-tips.html']
+
+test('게임 전용 모듈만 첫 HTML에서 한 번씩 미리 읽고 장기 캐시 경로는 해시 파일로 한정한다', async () => {
+  const assets = await readdir(new URL('assets/', dist))
+  const home = (await read('index.html')).split('</head>')[0]
+  for (const asset of assets) assert.match(asset, /-[\w-]{8,}\.\w+$/)
+  for (const name of ['phaser', 'gameClassesFull']) {
+    const file = assets.find(asset => asset.startsWith(name + '-') && asset.endsWith('.js'))
+    assert.ok(file, name)
+    assert.equal(home.split(`rel="modulepreload" crossorigin href="/assets/${file}"`).length - 1, 1)
+  }
+  assert.match(home, /id="game-fonts"[^>]+media="print"/)
+  const config = JSON.parse(await read('../vercel.json'))
+  const immutable = config.headers.filter(rule => rule.headers.some(h => h.value.includes('immutable')))
+  assert.deepEqual(immutable.map(rule => rule.source), ['/assets/:path*'])
+})
+
+test('게임과 두 가이드의 구조화 데이터가 같은 게임을 가리킨다', async () => {
+  const graph = async page => JSON.parse((await read(page)).match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph']
+  const game = (await graph('index.html')).find(node => node['@type'].includes('VideoGame'))
+  assert.equal(game['@id'], site + '/#game')
+  assert.equal(game.isAccessibleForFree, true)
+  assert.deepEqual(game.offers, { '@type': 'Offer', price: 0, priceCurrency: 'KRW' })
+  for (const page of publicPages.slice(1)) {
+    const article = (await graph(page)).find(node => node['@type'] === 'Article')
+    assert.equal(article.about['@id'], game['@id'])
+    assert.doesNotMatch(await read(page), /rel="modulepreload"/)
+  }
+})
 
 test('RSS keeps guide publication dates stable and reports the latest content change', async () => {
   const rss = await read('rss.xml')
