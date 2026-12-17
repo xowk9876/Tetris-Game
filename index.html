@@ -28,7 +28,7 @@
     <meta name="theme-color" content="#00f5ff">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link id="game-fonts" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet" media="print">
 
     <script type="application/ld+json">
     {
@@ -44,6 +44,7 @@
         },
         {
           "@type": ["VideoGame", "WebApplication"],
+          "@id": "https://tetrisgame-fawn.vercel.app/#game",
           "name": "테트리스 게임",
           "url": "https://tetrisgame-fawn.vercel.app/",
           "isPartOf": { "@id": "https://tetrisgame-fawn.vercel.app/#website" },
@@ -51,6 +52,9 @@
           "image": "https://tetrisgame-fawn.vercel.app/tetris-game.jpg",
           "inLanguage": "ko",
           "applicationCategory": "GameApplication",
+          "operatingSystem": "Windows, macOS, Linux, Android, iOS",
+          "browserRequirements": "JavaScript, HTML5 Canvas",
+          "offers": { "@type": "Offer", "price": 0, "priceCurrency": "KRW" },
           "gamePlatform": "웹 브라우저",
           "playMode": "https://schema.org/SinglePlayer",
           "isAccessibleForFree": true

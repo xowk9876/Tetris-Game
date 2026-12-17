@@ -1,11 +1,17 @@
 // Write the same React UI players see into the HTML served by static hosting.
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile, readdir, writeFile } from 'node:fs/promises'
 import { createElement } from 'react'
 import { renderToStaticMarkup, renderToString } from 'react-dom/server'
 import { createServer } from 'vite'
 
 const entry = new URL('../dist/index.html', import.meta.url)
 const html = await readFile(entry, 'utf8')
+// 첫 화면에서 항상 사용하는 동적 모듈만 React 초기화와 동시에 받는다.
+const gameModules = (await readdir(new URL('assets/', entry)))
+  .filter(file => /^(phaser|gameClassesFull)-[\w-]+\.js$/.test(file))
+  .filter(file => !html.includes(`href="/assets/${file}"`))
+  .map(file => `<link rel="modulepreload" crossorigin href="/assets/${file}">`)
+  .join('\n')
 const marker = '<!--app-html-->'
 if (!html.includes(marker)) throw new Error('게임 화면을 넣을 HTML 위치를 찾을 수 없습니다.')
 
@@ -26,7 +32,8 @@ try {
   ].filter(([, value]) => value?.trim()).map(([name, value]) =>
     renderToStaticMarkup(createElement('meta', { name, content: value.trim() }))
   ).join('\n')
-  await writeFile(entry, html.replace('</head>', () => ownershipTags + '\n</head>').replace(marker, () => game))
+  const head = [gameModules, ownershipTags, '</head>'].filter(Boolean).join('\n')
+  await writeFile(entry, html.replace('</head>', () => head).replace(marker, () => game))
 } finally {
   await vite.close()
 }

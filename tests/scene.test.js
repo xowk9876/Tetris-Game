@@ -21,8 +21,9 @@ const hook = registerHooks({
 const { default: TetrisScene, TetrisRenderer } = await import('../src/utils/gameClassesFull.js');
 hook.deregister();
 
-function setup(t, muted = true) {
+function setup(t, muted = true, hash = '') {
     globalThis.window = new EventTarget();
+    window.location = { hash };
     globalThis.document = new EventTarget();
     const media = [];
     globalThis.Audio = class {
@@ -73,7 +74,7 @@ test('a down-arrow tap between frames moves one cell, with repeats only while he
 test('restart and final destruction release native handlers and pending media', t => {
     const { scene, media } = setup(t, false);
     const checkListeners = expected => {
-        for (const event of ['keydown', 'keyup', 'blur', 'storage']) {
+        for (const event of ['keydown', 'keyup', 'blur', 'storage', 'hashchange']) {
             assert.equal(getEventListeners(window, event).length, expected, event);
         }
         assert.equal(getEventListeners(document, 'visibilitychange').length, expected);
@@ -104,6 +105,71 @@ test('holding Down preserves the repeat cadence across uneven frames and stops o
     key('keyup', 'ArrowDown');
     scene.update(0, 90);
     assert.equal(piece.y, 4);
+});
+
+test('invalid frame times cannot stall or instantly drop a held Down input', t => {
+    const { scene } = setup(t);
+    const piece = scene.gameState.currentBlock;
+    key('keydown', 'ArrowDown');
+    for (const elapsed of [NaN, Infinity, -1]) scene.update(0, elapsed);
+    assert.equal(scene.softDropTimer, 30);
+    scene.update(0, 30);
+    assert.equal(piece.y, 2);
+});
+
+for (const frames of [[30, 299], [45, 284], [329]]) {
+    test('holding Down only counts time after the lock toward the clear delay: ' + frames.join('+'), t => {
+        const { scene } = setup(t);
+        window.matchMedia = () => ({ matches: true });
+        const state = scene.gameState;
+        state.currentBlock = new Tetromino('I');
+        Object.assign(state.currentBlock, { rotation: 1, x: 2, y: 15 });
+        state.board.grid[19].fill(1);
+        state.board.grid[19][4] = 0;
+        key('keydown', 'ArrowDown');
+        for (const elapsed of frames) scene.update(0, elapsed);
+        assert.equal(state.lines, 0);
+        assert.equal(state.clearTimer, 1);
+        scene.update(0, 1);
+        assert.equal(state.lines, 1);
+        assert.equal(state.score, 40);
+        assert.equal(state.currentBlock.y, 0);
+    });
+}
+
+test('idle frames skip scene and HUD refreshes until a visible change', t => {
+    const { scene } = setup(t);
+    const initial = scene.renderer.update.mock.callCount();
+    const hud = t.mock.method(scene, 'updateHUD');
+    for (let i = 0; i < 79; i++) scene.update(i * 10, 10);
+    assert.equal(scene.renderer.update.mock.callCount(), initial);
+    assert.equal(hud.mock.callCount(), 0);
+    scene.update(800, 10);
+    assert.equal(scene.gameState.currentBlock.y, 1);
+    assert.equal(scene.renderer.update.mock.callCount(), initial + 1);
+    key('keydown', 'ArrowDown');
+    scene.update(829, 29);
+    assert.equal(scene.renderer.update.mock.callCount(), initial + 2);
+    scene.update(830, 1);
+    assert.equal(scene.renderer.update.mock.callCount(), initial + 3);
+});
+
+test('the play guide pauses on deep links and history navigation without blocking a new game', t => {
+    const { scene } = setup(t, false, '#play-guide');
+    assert.ok(scene.gameState.isPaused);
+    scene.update(0, 900);
+    assert.equal(scene.gameState.currentBlock.y, 0);
+    scene.events.emit('shutdown');
+    scene.create();
+    assert.ok(scene.gameState.canAct());
+    window.location.hash = '#play-guide';
+    window.dispatchEvent(new Event('hashchange'));
+    assert.ok(scene.gameState.isPaused);
+    window.location.hash = '#play';
+    window.dispatchEvent(new Event('hashchange'));
+    assert.ok(scene.gameState.isPaused);
+    scene.executeAction('pause');
+    assert.ok(scene.gameState.canAct());
 });
 
 test('a muted start, pause, and game over never start background sound', t => {

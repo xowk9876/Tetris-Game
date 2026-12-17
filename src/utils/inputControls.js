@@ -16,19 +16,19 @@ export function createGesture(action) {
   function trackMovement(gesture, x, y) {
     const dx = Math.abs(x - gesture.x), dy = Math.abs(y - gesture.y);
     if (dx >= 14 || dy >= 14) gesture.canTap = false;
-    if (dx > dy * 0.9) {
-      gesture.accX += x - gesture.lastX;
-      while (Math.abs(gesture.accX) >= 26) {
-        action(gesture.accX > 0 ? 'right' : 'left');
-        gesture.accX -= Math.sign(gesture.accX) * 26;
-        gesture.moved = true;
-      }
+    // 가로 이동을 시작한 뒤에는 되돌아가는 마지막 구간도 처리한다.
+    // 마지막 포인터 이벤트가 아니라 이미 이동한 칸을 기준으로 거리를 잰다.
+    if (!gesture.moved && dx <= dy * 0.9) return;
+    while (Math.abs(x - gesture.anchorX) >= 26) {
+      const direction = Math.sign(x - gesture.anchorX);
+      action(direction > 0 ? 'right' : 'left');
+      gesture.anchorX += direction * 26;
+      gesture.moved = true;
     }
-    gesture.lastX = x;
   }
 
   return {
-    start(id, x, y, time) { if (!active) active = { id, x, y, lastX: x, time, accX: 0, moved: false, canTap: true }; },
+    start(id, x, y, time) { if (!active) active = { id, x, y, anchorX: x, time, moved: false, canTap: true }; },
     move(id, x, y) {
       if (!active || active.id !== id) return;
       trackMovement(active, x, y);
