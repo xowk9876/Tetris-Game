@@ -310,29 +310,33 @@ export class GameState {
         return false;
     }
 
+    #advanceClear(delta) {
+        this.clearTimer -= delta;
+        if (this.clearTimer > 0) return false;
+        const { count } = this.board.clearLines();
+        if (count) this.handleLineClear(count);
+        this.isLocking = false;
+        this.clearTimer = 0;
+        this.onEvent({ type: 'clearEnd', count });
+        this.spawnNextBlock();
+        return true;
+    }
+
     // 타이머만 진행된 프레임은 렌더러와 점수판을 갱신할 필요가 없다.
     update(delta, isSoftDropping = false) {
         if (this.isGameOver || this.isPaused || !Number.isFinite(delta) || delta < 0) return false;
-        if (this.isLocking) {
-            this.clearTimer -= delta;
-            if (this.clearTimer <= 0) {
-                const { count } = this.board.clearLines();
-                if (count) this.handleLineClear(count);
-                this.isLocking = false;
-                this.clearTimer = 0;
-                this.onEvent({ type: 'clearEnd', count });
-                this.spawnNextBlock();
-                return true;
-            }
-            return false;
-        }
+        if (this.isLocking) return this.#advanceClear(delta);
         if (!this.currentBlock || isSoftDropping) return false;
         this.fallTimer += delta;
         if (this.fallTimer < this.fallSpeed) return false;
         while (this.fallTimer >= this.fallSpeed) {
             this.fallTimer -= this.fallSpeed;
-            // 충돌하면 현재 블록의 중력 처리를 마치고 다음 블록은 새 타이머로 시작한다.
-            if (!this.softDrop()) break;
+            if (!this.softDrop()) {
+                // 착지 이후 남은 시간은 줄 제거 대기에만 반영하고 다음 블록은 새로 시작한다.
+                if (this.isLocking) this.#advanceClear(this.fallTimer);
+                this.fallTimer = 0;
+                break;
+            }
         }
         return true;
     }

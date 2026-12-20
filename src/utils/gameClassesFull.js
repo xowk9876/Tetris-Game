@@ -506,7 +506,7 @@ export default class TetrisScene extends Phaser.Scene {
         this.onKeyDown = event => {
             if (this.helpOpen || event.altKey || event.ctrlKey || event.metaKey || event.target?.closest?.('a[href], button, input, textarea, select, dialog, #play-guide, [contenteditable="true"]')) return;
             const action = actions[event.code];
-            if (!action) return;
+            if (!action || !this.isRunning || (this.gameState.isPaused && action !== 'pause')) return;
             event.preventDefault();
             if (event.repeat && !['left', 'right'].includes(action)) return;
             if (action === 'softDrop') {
