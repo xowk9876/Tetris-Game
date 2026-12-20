@@ -50,8 +50,32 @@ function setup(t, muted = true, hash = '') {
 }
 
 function key(type, code, repeat = false) {
-    window.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { code, repeat }));
+    const event = Object.assign(new Event(type, { cancelable: true }), { code, repeat });
+    window.dispatchEvent(event);
+    return event;
 }
+
+test('pause and game over release browser scroll keys, but P can still resume', t => {
+    const { scene } = setup(t);
+    const piece = scene.gameState.currentBlock;
+    assert.ok(key('keydown', 'ArrowDown').defaultPrevented);
+    assert.equal(piece.y, 1);
+    assert.ok(key('keydown', 'KeyP').defaultPrevented);
+    assert.ok(scene.gameState.isPaused);
+    for (const code of ['ArrowUp', 'ArrowDown', 'Space']) {
+        assert.equal(key('keydown', code).defaultPrevented, false, code);
+    }
+    assert.equal(scene.gameState.currentBlock, piece);
+    assert.ok(key('keydown', 'KeyP').defaultPrevented);
+    scene.update(0, 32);
+    assert.equal(piece.y, 1);
+    assert.ok(key('keydown', 'ArrowDown').defaultPrevented);
+    assert.equal(piece.y, 2);
+    scene.gameOver();
+    for (const code of ['ArrowDown', 'Space', 'KeyP']) {
+        assert.equal(key('keydown', code).defaultPrevented, false, code);
+    }
+});
 
 test('a down-arrow tap between frames moves one cell, with repeats only while held', t => {
     const { scene } = setup(t);

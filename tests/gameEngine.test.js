@@ -94,6 +94,42 @@ test('gravity uses elapsed time and stops at the current piece when a frame is d
   assert.equal(state.fallTimer, 0);
   assert.equal(state.board.grid.flat().filter(Boolean).length, 4);
 });
+test('gravity starts the 300 ms clear delay at contact, independent of frame boundaries', () => {
+  for (const [startY, frames] of [[16, [800, 299]], [16, [799, 17, 283]], [16, [1099]], [15, [1899]]]) {
+    const events = [];
+    const state = new GameState({ onEvent: event => events.push(event.type) });
+    prepareClear(state);
+    state.currentBlock.y = startY;
+    for (const delta of frames) state.update(delta);
+    assert.equal(state.clearTimer, 1, frames.join('+'));
+    assert.equal(state.lines, 0);
+    assert.equal(state.currentBlock, null);
+    state.update(1);
+    assert.equal(state.score, 40);
+    assert.equal(state.lines, 1);
+    assert.equal(state.currentBlock.y, 0);
+    assert.equal(state.fallTimer, 0);
+    assert.deepEqual(events, ['lock', 'clearStart', 'clearEnd']);
+  }
+});
+test('a delayed frame can finish a clear once but cannot drop the next piece', () => {
+  for (const delta of [1100, 60000]) {
+    const state = game();
+    prepareClear(state, [18, 19]);
+    const next = state.nextBlock;
+    assert.equal(state.update(delta), true);
+    assert.equal(state.lines, 2);
+    assert.equal(state.score, 100);
+    assert.equal(state.clearTimer, 0);
+    assert.equal(state.currentBlock, next);
+    assert.equal(next.y, 0);
+    assert.equal(state.update(799), false);
+    assert.equal(next.y, 0);
+    assert.equal(state.update(1), true);
+    assert.equal(next.y, 1);
+    assert.equal(state.score, 100);
+  }
+});
 test('combo and back-to-back scores preserve existing rules',()=>{
   const g=game();g.handleLineClear(4);g.handleLineClear(4);assert.equal(g.score,1200+1875);assert.equal(g.combo,2);
   g.handleLineClear(1);assert.equal(g.backToBack,false);assert.equal(g.score,3215);assert.equal(g.maxCombo,3);
