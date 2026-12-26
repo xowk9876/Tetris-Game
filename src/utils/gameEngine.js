@@ -305,6 +305,12 @@ export class GameState {
 
     softDrop() {
         if (!this.canAct()) return false;
+        // 수동 낙하 직후 자동 낙하가 겹치지 않도록 경과 시간을 새로 센다.
+        this.fallTimer = 0;
+        return this.#stepDown();
+    }
+
+    #stepDown() {
         if (this.moveBlock(0, 1)) return true;
         this.lockBlock();
         return false;
@@ -331,7 +337,7 @@ export class GameState {
         if (this.fallTimer < this.fallSpeed) return false;
         while (this.fallTimer >= this.fallSpeed) {
             this.fallTimer -= this.fallSpeed;
-            if (!this.softDrop()) {
+            if (!this.#stepDown()) {
                 // 착지 이후 남은 시간은 줄 제거 대기에만 반영하고 다음 블록은 새로 시작한다.
                 if (this.isLocking) this.#advanceClear(this.fallTimer);
                 this.fallTimer = 0;

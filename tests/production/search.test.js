@@ -186,3 +186,26 @@ test('the beginner guide is linked in static HTML and its scoring example matche
   const comboScore = (game.score - previousScore).toLocaleString('ko-KR')
   assert.ok(tips.includes('<strong>' + comboScore + '점</strong>'))
 })
+
+test('게임 설명과 연결된 공략, 수정일이 배포 HTML 및 사이트맵과 일치한다', async () => {
+  const home = await read('index.html')
+  const graph = html => JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph']
+  const game = graph(home).find(node => node['@type'].includes('VideoGame'))
+  assert.equal(game.mainEntityOfPage, site + '/')
+  assert.equal(game.description, home.match(/<meta name="description" content="([^"]+)"/)[1])
+  assert.equal(game.description, home.match(/<meta property="og:description" content="([^"]+)"/)[1])
+  assert.equal(game.dateModified, (await read('sitemap.xml')).match(/<lastmod>([^<]+)<\/lastmod>/)[1])
+  const guides = await Promise.all(publicPages.slice(1).map(async page =>
+    graph(await read(page)).find(node => node['@type'] === 'Article')['@id']))
+  assert.deepEqual(game.subjectOf.map(item => item['@id']), guides)
+})
+
+test('네 줄 사이에 한 줄을 지우면 콤보만 유지되는 예시가 실제 점수와 일치한다', async () => {
+  const game = new GameState()
+  game.handleLineClear(4)
+  game.handleLineClear(1)
+  const before = game.score
+  game.handleLineClear(4)
+  const score = (game.score - before).toLocaleString('ko-KR')
+  assert.ok((await read('tetris-tips.html')).includes('<strong>' + score + '점</strong>'))
+})
