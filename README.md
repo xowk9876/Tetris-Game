@@ -16,7 +16,7 @@
 
 ![React](https://img.shields.io/badge/React-19.3.1-blue)
 ![Phaser 4](https://img.shields.io/badge/Phaser-4.2.1-blueviolet)
-![Vite](https://img.shields.io/badge/Vite-8.3.8-646CFF)
+![Vite](https://img.shields.io/badge/Vite-8.4.6-646CFF)
 
 </div>
 
@@ -128,7 +128,7 @@ Tetris-Game/
 
 - **프레임워크**: React 19.3.1
 - **게임 엔진**: Phaser 4.90.0
-- **빌드 도구**: Vite 8.3.8
+- **빌드 도구**: Vite 8.4.6
 - **배경 렌더링**: HTML5 Canvas
 - **게임 렌더링**: Phaser AUTO (WebGL 지원 시 사용, 아니면 Canvas)
 - **스타일링**: CSS3

@@ -134,14 +134,25 @@ export class TetrisRenderer {
     }
 
     drawGhostBlock() {
-        const block = this.gameState.currentBlock;
-        const state = block ? `${block.type}-${block.x}-${block.y}-${block.rotation}-${this.gameState.board.version}` : null;
-        if (this.lastGhostState === state) return;
-        this.lastGhostState = state;
-        this.ghostGraphics?.clear();
-        if (!block) return;
+        const { currentBlock: block, board } = this.gameState;
+        const previous = this.lastGhostState;
+        if (!block) {
+            if (previous) this.ghostGraphics?.clear();
+            this.lastGhostState = null;
+            return;
+        }
+        // 같은 블록이 아래로만 이동하면 착지 위치는 바뀌지 않는다.
+        const { x, y, rotation } = block;
+        if (previous?.block === block && previous.version === board.version &&
+            previous.x === x && previous.rotation === rotation && previous.y <= y && y <= previous.ghostY) {
+            if (y === previous.ghostY && previous.y < y) this.ghostGraphics?.clear();
+            previous.y = y;
+            return;
+        }
 
-        const ghostY = this.gameState.board.getGhostY(block, block.x, block.y);
+        this.ghostGraphics?.clear();
+        const ghostY = board.getGhostY(block, x, y);
+        this.lastGhostState = { block, version: board.version, x, y, rotation, ghostY };
         
         if (ghostY === block.y) return;
         
@@ -510,7 +521,7 @@ export default class TetrisScene extends Phaser.Scene {
             event.preventDefault();
             if (event.repeat && !['left', 'right'].includes(action)) return;
             if (action === 'softDrop') {
-                if (!this.gameState.canAct()) return;
+                // 줄 제거 중에는 입력 상태만 기억하고, 눌린 채라면 새 블록부터 반복한다.
                 this.softDropping = true;
                 this.softDropTimer = SOFT_DROP_MS;
                 this.executeAction('softDrop');

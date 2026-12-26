@@ -195,7 +195,7 @@ function TetrisGame({ hasTouch }) {
             </fieldset>
             <div hidden={helpMode !== 'keyboard'}>
               <p><strong>← →</strong> 이동 · <strong>↑</strong> 회전</p>
-              <p><strong>↓</strong> 빠르게 내리기 · <strong>Space</strong> 즉시 낙하</p>
+              <p><strong>↓</strong> 한 칸씩 내리기 · <strong>Space</strong> 즉시 낙하</p>
               <p><strong>C</strong> 홀드 · <strong>P</strong> 일시정지·계속</p>
             </div>
             <div hidden={helpMode !== 'touch'}>

@@ -95,6 +95,56 @@ test('a down-arrow tap between frames moves one cell, with repeats only while he
     key('keyup', 'ArrowDown');
 });
 
+for (const control of ['key', 'swipe']) {
+    test(control + ' soft drop just before a gravity tick still moves exactly one cell', t => {
+        const { scene } = setup(t);
+        const piece = scene.gameState.currentBlock;
+        scene.update(799, 799);
+        if (control === 'key') {
+            key('keydown', 'ArrowDown');
+            key('keyup', 'ArrowDown');
+        } else {
+            scene.executeAction('softDrop');
+        }
+        assert.equal(piece.y, 1);
+        scene.update(800, 1);
+        assert.equal(piece.y, 1);
+        scene.update(1598, 798);
+        assert.equal(piece.y, 1);
+        scene.update(1599, 1);
+        assert.equal(piece.y, 2);
+    });
+}
+
+for (const held of [true, false]) {
+    test('Down pressed during a line clear only repeats if still held at spawn: ' + held, t => {
+        const { scene } = setup(t);
+        window.matchMedia = () => ({ matches: true });
+        const state = scene.gameState;
+        state.currentBlock = new Tetromino('I');
+        Object.assign(state.currentBlock, { rotation: 1, x: 2, y: 16 });
+        state.board.grid[19].fill(1);
+        state.board.grid[19][4] = 0;
+        const next = state.nextBlock;
+        scene.executeAction('hardDrop');
+        key('keydown', 'ArrowDown');
+        if (!held) key('keyup', 'ArrowDown');
+        scene.update(299, 299);
+        assert.equal(state.currentBlock, null);
+        assert.equal(state.clearTimer, 1);
+        scene.update(300, 1);
+        assert.equal(state.currentBlock, next);
+        assert.equal(state.score, 40);
+        scene.update(329, 29);
+        assert.equal(next.y, 0);
+        scene.update(330, 1);
+        assert.equal(next.y, held ? 1 : 0);
+        key('keyup', 'ArrowDown');
+        scene.update(360, 30);
+        assert.equal(next.y, held ? 1 : 0);
+    });
+}
+
 test('restart and final destruction release native handlers and pending media', t => {
     const { scene, media } = setup(t, false);
     const checkListeners = expected => {
@@ -327,6 +377,41 @@ test('settled, moving and ghost cells reuse their own layers with no stale cells
     assert.equal(ghost.outlines.length, 4);
     assert.equal(current.cells.length, 4);
     assert.equal(layers.length, 3);
+});
+
+test('vertical movement reuses the ghost until landing and a replacement recomputes it', t => {
+    const { scene } = setup(t);
+    const state = scene.gameState;
+    const layer = {
+        clears: 0, outlines: 0,
+        clear() { this.clears++; this.outlines = 0; },
+        setDepth() { return this; }, lineStyle() {}, strokeRoundedRect() { this.outlines++; }
+    };
+    scene.add = { graphics: () => layer };
+    const ghost = t.mock.method(state.board, 'getGhostY');
+    state.currentBlock = new Tetromino('O');
+    scene.renderer.drawGhostBlock();
+    for (let i = 0; i < 17; i++) {
+        state.softDrop();
+        scene.renderer.drawGhostBlock();
+    }
+    assert.equal(ghost.mock.callCount(), 1);
+    assert.equal(layer.outlines, 4);
+    assert.equal(layer.clears, 0);
+    state.softDrop();
+    scene.renderer.drawGhostBlock();
+    assert.equal(layer.outlines, 0);
+    assert.equal(layer.clears, 1);
+    state.holdBlock = new Tetromino('O');
+    state.hold();
+    scene.renderer.drawGhostBlock();
+    assert.equal(ghost.mock.callCount(), 2);
+    assert.equal(layer.outlines, 4);
+    state.moveBlock(1, 0);
+    scene.renderer.drawGhostBlock();
+    state.board.version++;
+    scene.renderer.drawGhostBlock();
+    assert.equal(ghost.mock.callCount(), 4);
 });
 
 test('reduced motion clears completed rows and awards points without creating animated effects', t => {
