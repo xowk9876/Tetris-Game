@@ -21,9 +21,10 @@ export function createGesture(action) {
     if (!gesture.moved && dx <= dy * 0.9) return;
     while (Math.abs(x - gesture.anchorX) >= 26) {
       const direction = Math.sign(x - gesture.anchorX);
-      action(direction > 0 ? 'right' : 'left');
-      gesture.anchorX += direction * 26;
       gesture.moved = true;
+      // 벽이나 쌓인 블록에 막힌 거리는 반대 방향으로 돌려놓을 필요가 없다.
+      if (action(direction > 0 ? 'right' : 'left') === false) break;
+      gesture.anchorX += direction * 26;
     }
   }
 

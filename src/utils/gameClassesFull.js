@@ -533,22 +533,33 @@ export default class TetrisScene extends Phaser.Scene {
     }
 
     executeAction(action) {
-        if (!this.isRunning || this.helpOpen) return;
+        if (!this.isRunning || this.helpOpen) return false;
         if (action === 'pause') return this.setPaused(!this.gameState.isPaused);
-        if (!this.gameState.canAct()) return;
+        const state = this.gameState;
+        if (!state.canAct()) return false;
         this.syncAudio();
-        const actions = {
-            left: () => this.gameState.moveBlock(-1, 0),
-            right: () => this.gameState.moveBlock(1, 0),
-            rotate: () => this.gameState.rotateBlock(),
-            softDrop: () => this.gameState.softDrop(),
-            hardDrop: () => this.gameState.hardDrop(),
-            hold: () => this.gameState.hold()
-        };
-        actions[action]?.();
+        const previous = state.currentBlock;
+        switch (action) {
+            case 'left':
+            case 'right':
+                if (!state.moveBlock(action === 'left' ? -1 : 1, 0)) return false;
+                break;
+            case 'rotate':
+                if (!state.rotateBlock()) return false;
+                break;
+            case 'hold':
+                if (!state.hold()) return false;
+                break;
+            // 이동 거리가 0이어도 착지와 다음 블록 생성은 화면에 반영한다.
+            case 'softDrop': state.softDrop(); break;
+            case 'hardDrop': state.hardDrop(); break;
+            default: return false;
+        }
+        if (this.softDropping && state.currentBlock !== previous) this.softDropTimer = SOFT_DROP_MS;
         this.renderer.update();
-        if (this.gameState.isGameOver) this.gameOver();
-        this.updateHUD();
+        if (state.isGameOver) this.gameOver();
+        else this.updateHUD();
+        return true;
     }
 
     update(time, delta) {
@@ -570,7 +581,7 @@ export default class TetrisScene extends Phaser.Scene {
         }
         this.renderer.update();
         if (this.gameState.isGameOver) this.gameOver();
-        this.updateHUD();
+        else this.updateHUD();
     }
 
     updateHUD() {
