@@ -8,7 +8,8 @@ function TouchControls({ gameRef, containerRef, disabled }) {
   const pointerRef = useRef(null)
   const repeaterRef = useRef(null)
   const act = useCallback(action => {
-    if (!disabledRef.current) gameRef.current?.scene?.getScene('TetrisScene')?.executeAction(action)
+    if (disabledRef.current) return false
+    return gameRef.current?.scene?.getScene('TetrisScene')?.executeAction(action) ?? false
   }, [gameRef])
 
   useEffect(() => {

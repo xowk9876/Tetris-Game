@@ -209,3 +209,19 @@ test('네 줄 사이에 한 줄을 지우면 콤보만 유지되는 예시가 �
   const score = (game.score - before).toLocaleString('ko-KR')
   assert.ok((await read('tetris-tips.html')).includes('<strong>' + score + '점</strong>'))
 })
+
+test('게임과 가이드의 검색 제목·설명은 페이지마다 고유하며 앱 이름은 일치한다', async () => {
+  const titles = new Set()
+  const descriptions = new Set()
+  for (const file of publicPages) {
+    const head = (await read(file)).split('</head>')[0]
+    const title = head.match(/<title>([^<]+)<\/title>/)[1]
+    const description = head.match(/<meta name="description" content="([^"]+)"/)[1]
+    assert.ok(head.includes('<meta property="og:title" content="' + title + '"'), file)
+    assert.ok(!titles.has(title) && !descriptions.has(description), file)
+    titles.add(title)
+    descriptions.add(description)
+  }
+  const manifest = JSON.parse(await read('manifest.json'))
+  assert.ok((await read('index.html')).includes('property="og:site_name" content="' + manifest.name + '"'))
+})

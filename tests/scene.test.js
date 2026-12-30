@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getEventListeners } from 'node:events';
 import { Tetromino } from '../src/utils/gameEngine.js';
+import { createGesture } from '../src/utils/inputControls.js';
 import { registerHooks } from 'node:module';
 
 // Load the real Scene and lifecycle events without the DOM-dependent Phaser renderer.
@@ -179,6 +180,57 @@ test('holding Down preserves the repeat cadence across uneven frames and stops o
     key('keyup', 'ArrowDown');
     scene.update(0, 90);
     assert.equal(piece.y, 4);
+});
+
+for (const code of ['KeyC', 'Space']) {
+    test(code + ' while holding Down gives the replacement piece a full repeat interval', t => {
+        const { scene } = setup(t);
+        const next = scene.gameState.nextBlock;
+        key('keydown', 'ArrowDown');
+        scene.update(29, 29);
+        key('keydown', code);
+        assert.equal(scene.gameState.currentBlock, next);
+        scene.update(30, 1);
+        assert.equal(next.y, 0);
+        scene.update(58, 28);
+        if (code === 'KeyC') key('keydown', 'KeyC'); // A rejected hold must not reset the timer.
+        scene.update(59, 1);
+        assert.equal(next.y, 1);
+    });
+}
+
+for (const direction of [-1, 1]) {
+    test('dragging past a wall and back only reverses successful moves: ' + direction, t => {
+        const { scene } = setup(t);
+        const piece = scene.gameState.currentBlock = new Tetromino('O');
+        const start = piece.x = direction < 0 ? 1 : 7;
+        const gesture = createGesture(action => scene.executeAction(action));
+        gesture.start(1, 150, 100, 0);
+        gesture.move(1, 150 + 80 * direction, 100);
+        assert.equal(piece.x, start + direction);
+        gesture.end(1, 150, 200, 100);
+        assert.equal(piece.x, start);
+        assert.equal(scene.gameState.currentBlock, piece);
+    });
+}
+
+test('blocked movement and repeated hold leave the renderer and HUD untouched', t => {
+    const { scene } = setup(t);
+    scene.executeAction('hold');
+    const piece = scene.gameState.currentBlock = new Tetromino('O');
+    piece.x = 0;
+    const before = scene.renderer.update.mock.callCount();
+    const hud = t.mock.method(scene, 'updateHUD');
+    for (let i = 0; i < 15; i++) key('keydown', 'ArrowLeft', true);
+    scene.executeAction('hold');
+    assert.equal(scene.renderer.update.mock.callCount(), before);
+    assert.equal(hud.mock.callCount(), 0);
+    // A hard drop at rest travels zero cells but still locks the piece.
+    piece.y = 18;
+    scene.executeAction('hardDrop');
+    assert.notEqual(scene.gameState.currentBlock, piece);
+    assert.equal(scene.renderer.update.mock.callCount(), before + 1);
+    assert.equal(hud.mock.callCount(), 1);
 });
 
 test('invalid frame times cannot stall or instantly drop a held Down input', t => {

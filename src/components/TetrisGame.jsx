@@ -121,8 +121,8 @@ function TetrisGame({ hasTouch }) {
             disabled={!status.ready}
             aria-pressed={audioEnabled}
             className={`audio-toggle-btn${audioEnabled ? '' : ' muted'}`}
-            title={audioEnabled ? '오디오 끄기' : '오디오 켜기'}
-            aria-label={audioEnabled ? '오디오 끄기' : '오디오 켜기'}
+            title={audioEnabled ? '소리 끄기' : '소리 켜기'}
+            aria-label={audioEnabled ? '소리 끄기' : '소리 켜기'}
           >
             {audioEnabled ? (
               <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -199,8 +199,8 @@ function TetrisGame({ hasTouch }) {
               <p><strong>C</strong> 홀드 · <strong>P</strong> 일시정지·계속</p>
             </div>
             <div hidden={helpMode !== 'touch'}>
-              <p>탭하면 회전하고, 좌우로 밀면 이동해요.</p>
-              <p>위로 밀면 홀드, 아래로 천천히 밀면 한 칸, 빠르게 밀면 즉시 낙하해요.</p>
+              <p>탭해서 회전 · 좌우로 밀어 이동</p>
+              <p>위로 밀어 홀드 · 아래로 천천히 밀면 한 칸, 빠르게 밀면 즉시 낙하</p>
               <a href="/how-to-play.html#mobile-controls" target="_blank" rel="noopener" aria-label="터치 버튼 그림 (새 탭)">터치 버튼 그림</a>
             </div>
             <nav className="help-links" aria-label="게임 가이드">
